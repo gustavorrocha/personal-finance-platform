@@ -13,6 +13,12 @@ import {
   type DialogExpense,
   type RuleScope,
 } from "./expense-dialog";
+import {
+  CategoryFilter,
+  FilterStats,
+  SpendingTotal,
+  type Filter,
+} from "./spending-filter";
 import { CashFlow, MonthPace, ReturnsTile, type DailyRow } from "./insights";
 import {
   ClassMix,
@@ -37,7 +43,6 @@ import {
   type InstallmentRow,
   NetWorthTile,
   type NetWorthRow,
-  CategoryComparison,
   CategoryMonthsTable,
   InvestmentComparison,
   InvestedEvolution,
@@ -95,7 +100,6 @@ type Expense = TransactionDetails & {
   provider_category_id?: string;
   status?: "POSTED" | "PENDING";
 };
-type CategoryFilter = { category: string; subcategory?: string };
 const RECENT_ROWS = 10;
 type Review = Omit<Expense, "category"> & {
   operation?: string;
@@ -195,9 +199,9 @@ function App() {
     entry: DialogExpense;
     editable: boolean;
   }>();
-  const [filter, setFilter] = useState<CategoryFilter>();
+  const [filter, setFilter] = useState<Filter>();
   // A filter picked together with another month, applied once that month loads.
-  const nextFilter = useRef<CategoryFilter>(undefined);
+  const nextFilter = useRef<Filter>(undefined);
   const [expanded, setExpanded] = useState(false);
   const [suggestionStatus, setSuggestionStatus] = useState<
     "suggestionsReady" | "noSuggestions" | "suggestionsUnavailable"
@@ -1016,9 +1020,16 @@ function App() {
           )}
           {ready && data?.selected && view === "spending" && (
             <>
-              <div className="chart-grid">
+              <div className="spending-head">
+                <SpendingTotal
+                  rows={history}
+                  month={data.month ?? ""}
+                  locale={locale}
+                />
                 <section className="panel" aria-labelledby="monthly-comparison">
-                  <h2 id="monthly-comparison">{copy.monthlyComparison}</h2>
+                  <h2 id="monthly-comparison" className="visually-hidden">
+                    {copy.monthlyComparison}
+                  </h2>
                   <MonthlyComparison
                     rows={history}
                     month={data.month ?? ""}
@@ -1031,56 +1042,295 @@ function App() {
                     }}
                   />
                 </section>
-                <section className="panel" aria-labelledby="category-chart">
-                  <h2 id="category-chart">{copy.categoryChart}</h2>
-                  <Help label={copy.howItWorks}>{copy.categoryChartHelp}</Help>
-                  <CategoryChart
+              </div>
+              <div className="split-layout spending-split">
+                <section aria-labelledby="categories">
+                  <h2 id="categories">{copy.categories}</h2>
+                  <p className="hint">{copy.categoryFilterHint}</p>
+                  {uncategorized > 0 && (
+                    <p>
+                      <button
+                        type="button"
+                        className="link-button"
+                        disabled={saving || suggesting}
+                        onClick={() => {
+                          setFilter({ category: "" });
+                          setPage(1);
+                          setExpanded(true);
+                          document
+                            .getElementById("expenses")
+                            ?.scrollIntoView({ behavior: "smooth" });
+                        }}
+                      >
+                        {number.format(uncategorized)} {copy.awaitingCategory}
+                      </button>
+                    </p>
+                  )}
+                  <CategoryFilter
                     rows={history}
                     month={data.month ?? ""}
-                    end={data.chart_month ?? data.month ?? ""}
+                    filter={filter}
                     locale={locale}
                     disabled={saving || suggesting}
-                    onSelect={(value) => {
+                    onSelect={(next) => {
+                      setFilter(next);
                       setPage(1);
-                      setMonth(value);
+                      if (next) setExpanded(true);
                     }}
                   />
                 </section>
-              </div>
-              <section className="panel" aria-labelledby="categories">
-                <h2 id="categories">{copy.categoryComparison}</h2>
-                {uncategorized > 0 && (
-                  <p>
+                <section className="expenses-pane" aria-labelledby="expenses">
+                  <div className="panel-head">
+                    <h2 id="expenses">
+                      {filter
+                        ? (filter.category || copy.uncategorized) +
+                          (filter.subcategory !== undefined
+                            ? ` › ${filter.subcategory || copy.noSubcategory}`
+                            : "")
+                        : copy.recentExpenses}
+                    </h2>
+                    {filter && (
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => {
+                          setFilter(undefined);
+                          setPage(1);
+                        }}
+                      >
+                        {copy.clearFilter}
+                      </button>
+                    )}
+                  </div>
+                  {filter ? (
+                    <FilterStats
+                      rows={history}
+                      month={data.month ?? ""}
+                      filter={filter}
+                      locale={locale}
+                    />
+                  ) : null}
+                  <form
+                    className="filters"
+                    role="search"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      setPage(1);
+                      setSearch(searchInput.trim());
+                    }}
+                  >
+                    <input
+                      type="search"
+                      aria-label={copy.searchExpenses}
+                      placeholder={copy.searchExpenses}
+                      maxLength={120}
+                      value={searchInput}
+                      onChange={(event) => setSearchInput(event.target.value)}
+                    />
+                    <button type="submit">{copy.search}</button>
+                  </form>
+                  {(candidates.length > 0 || suggesting) && (
                     <button
                       type="button"
-                      className="link-button"
                       disabled={saving || suggesting}
-                      onClick={() => {
-                        setFilter({ category: "" });
-                        setPage(1);
-                        setExpanded(true);
-                        document
-                          .getElementById("expenses")
-                          ?.scrollIntoView({ behavior: "smooth" });
-                      }}
+                      onClick={() => void requestSuggestions()}
                     >
-                      {number.format(uncategorized)} {copy.awaitingCategory}
+                      {suggesting ? copy.suggesting : copy.suggestCategories}
                     </button>
-                  </p>
-                )}
-                <CategoryComparison
+                  )}
+                  {suggestionStatus &&
+                    (suggestionStatus !== "suggestionsReady" ||
+                      hasProposals) && (
+                      <p role="status">{copy[suggestionStatus]}</p>
+                    )}
+                  <div className="table-wrap">
+                    <table className="expense-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">{copy.date}</th>
+                          <th scope="col">{copy.transactionDetails}</th>
+                          <th scope="col">{copy.category}</th>
+                          <th scope="col" className="numeric">
+                            {copy.amount}
+                          </th>
+                          <th scope="col">
+                            <span className="visually-hidden">
+                              {copy.reviewAction}
+                            </span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visibleExpenses.map((entry) => {
+                          // Pending card purchases already count: they are editable too.
+                          const open = () =>
+                            setSelected({ entry, editable: true });
+                          return (
+                            <tr key={entry.id}>
+                              <td>
+                                <time dateTime={entry.date}>
+                                  {formatDate(entry.date, locale)}
+                                </time>
+                              </td>
+                              <TransactionDetailCell
+                                entry={entry}
+                                locale={locale}
+                                compact
+                                onOpen={open}
+                                connection={
+                                  combined
+                                    ? connectionLabels.get(entry.item)
+                                    : undefined
+                                }
+                              />
+                              <td>
+                                <button
+                                  type="button"
+                                  className={
+                                    entry.category
+                                      ? "category-chip"
+                                      : "category-chip empty"
+                                  }
+                                  onClick={open}
+                                  aria-label={copy.categoryFor(
+                                    entry.merchant || copy.expense,
+                                    formatDate(entry.date, locale),
+                                  )}
+                                >
+                                  {entry.category
+                                    ? entry.subcategory
+                                      ? `${entry.category} › ${entry.subcategory}`
+                                      : entry.category
+                                    : copy.uncategorized}
+                                </button>
+                                {!entry.category && suggestions[entry.id] && (
+                                  <div>
+                                    <small>
+                                      {copy.suggested} ·{" "}
+                                      {categoryPath(
+                                        categories,
+                                        suggestions[entry.id],
+                                      )}
+                                    </small>
+                                  </div>
+                                )}
+                              </td>
+                              <td className="numeric">
+                                {formatMoney(
+                                  entry.amount,
+                                  entry.currency,
+                                  locale,
+                                )}
+                                {entry.status === "PENDING" && (
+                                  <div>
+                                    <small>{copy.pendingStatus}</small>
+                                  </div>
+                                )}
+                              </td>
+                              <td>
+                                <Menu
+                                  label={copy.moreActions}
+                                  items={[
+                                    {
+                                      label: copy.expenseDetails,
+                                      onSelect: open,
+                                    },
+                                    {
+                                      label: copy.changeCategory,
+                                      onSelect: open,
+                                    },
+                                    {
+                                      label: copy.sameMerchant,
+                                      disabled: !entry.merchant,
+                                      onSelect: () => {
+                                        setSearchInput(entry.merchant);
+                                        setSearch(entry.merchant);
+                                        setFilter(undefined);
+                                        setPage(1);
+                                      },
+                                    },
+                                    {
+                                      label: copy.sameCategory,
+                                      onSelect: () => {
+                                        setFilter({
+                                          category: entry.category,
+                                          subcategory: entry.subcategory ?? "",
+                                        });
+                                        setPage(1);
+                                      },
+                                    },
+                                  ]}
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  {data.expenses.length === 0 && (
+                    <p>{copy.noMatchingExpenses}</p>
+                  )}
+                  {!showAll && data.expenses.length > RECENT_ROWS && (
+                    <button
+                      type="button"
+                      className="show-more"
+                      onClick={() => setExpanded(true)}
+                    >
+                      {copy.showMore}
+                    </button>
+                  )}
+                  {showAll && (page > 1 || data.has_more_expenses) && (
+                    <div className="review-actions">
+                      <button
+                        type="button"
+                        disabled={page === 1 || saving || suggesting}
+                        onClick={() => setPage((value) => value - 1)}
+                      >
+                        {copy.previousPage}
+                      </button>
+                      <span>{number.format(page)}</span>
+                      <button
+                        type="button"
+                        disabled={
+                          !data.has_more_expenses ||
+                          page >= 1000 ||
+                          saving ||
+                          suggesting
+                        }
+                        onClick={() => setPage((value) => value + 1)}
+                      >
+                        {copy.nextPage}
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </div>
+              <section className="panel" aria-labelledby="category-chart">
+                <h2 id="category-chart">{copy.categoryChart}</h2>
+                <Help label={copy.howItWorks}>{copy.categoryChartHelp}</Help>
+                <CategoryChart
                   rows={history}
                   month={data.month ?? ""}
+                  end={data.chart_month ?? data.month ?? ""}
                   locale={locale}
                   disabled={saving || suggesting}
-                  onSelect={(category, subcategory) => {
-                    setFilter({ category, subcategory });
+                  onSelect={(value) => {
                     setPage(1);
-                    setExpanded(true);
-                    document
-                      .getElementById("expenses")
-                      ?.scrollIntoView({ behavior: "smooth" });
+                    setMonth(value);
                   }}
+                />
+              </section>
+              <section className="panel" aria-labelledby="upcoming">
+                <h2 id="upcoming">{copy.upcomingTitle}</h2>
+                <Help label={copy.howItWorks}>{copy.upcomingHelp}</Help>
+                <Commitments
+                  rows={data.commitments ?? []}
+                  installments={data.installments ?? []}
+                  locale={locale}
+                  connection={
+                    combined ? (item) => connectionLabels.get(item) : undefined
+                  }
                 />
               </section>
               <section className="panel" aria-labelledby="category-months">
@@ -1106,232 +1356,6 @@ function App() {
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
                 />
-              </section>
-              <section className="panel" aria-labelledby="upcoming">
-                <h2 id="upcoming">{copy.upcomingTitle}</h2>
-                <Help label={copy.howItWorks}>{copy.upcomingHelp}</Help>
-                <Commitments
-                  rows={data.commitments ?? []}
-                  installments={data.installments ?? []}
-                  locale={locale}
-                  connection={
-                    combined ? (item) => connectionLabels.get(item) : undefined
-                  }
-                />
-              </section>
-              <section className="panel" aria-labelledby="expenses">
-                <h2 id="expenses">{copy.recentExpenses}</h2>
-                <p>{copy.matchingExpenses}</p>
-                {filter && (
-                  <p className="filter-chip" role="status">
-                    {copy.showingCategory}{" "}
-                    <strong>
-                      {filter.category || copy.uncategorized}
-                      {filter.subcategory !== undefined &&
-                        ` › ${filter.subcategory || copy.noSubcategory}`}
-                    </strong>{" "}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFilter(undefined);
-                        setPage(1);
-                      }}
-                    >
-                      {copy.clearFilter}
-                    </button>
-                  </p>
-                )}
-                <form
-                  className="filters"
-                  role="search"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    setPage(1);
-                    setSearch(searchInput.trim());
-                  }}
-                >
-                  <input
-                    type="search"
-                    aria-label={copy.searchExpenses}
-                    placeholder={copy.searchExpenses}
-                    maxLength={120}
-                    value={searchInput}
-                    onChange={(event) => setSearchInput(event.target.value)}
-                  />
-                  <button type="submit">{copy.searchExpenses}</button>
-                </form>
-                {(candidates.length > 0 || suggesting) && (
-                  <button
-                    type="button"
-                    disabled={saving || suggesting}
-                    onClick={() => void requestSuggestions()}
-                  >
-                    {suggesting ? copy.suggesting : copy.suggestCategories}
-                  </button>
-                )}
-                {suggestionStatus &&
-                  (suggestionStatus !== "suggestionsReady" || hasProposals) && (
-                    <p role="status">{copy[suggestionStatus]}</p>
-                  )}
-                <div className="table-wrap">
-                  <table className="expense-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">{copy.date}</th>
-                        <th scope="col">{copy.transactionDetails}</th>
-                        <th scope="col">{copy.category}</th>
-                        <th scope="col" className="numeric">
-                          {copy.amount}
-                        </th>
-                        <th scope="col">
-                          <span className="visually-hidden">
-                            {copy.reviewAction}
-                          </span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleExpenses.map((entry) => {
-                        // Pending card purchases already count: they are editable too.
-                        const open = () =>
-                          setSelected({ entry, editable: true });
-                        return (
-                          <tr key={entry.id}>
-                            <td>
-                              <time dateTime={entry.date}>
-                                {formatDate(entry.date, locale)}
-                              </time>
-                            </td>
-                            <TransactionDetailCell
-                              entry={entry}
-                              locale={locale}
-                              compact
-                              onOpen={open}
-                              connection={
-                                combined
-                                  ? connectionLabels.get(entry.item)
-                                  : undefined
-                              }
-                            />
-                            <td>
-                              <button
-                                type="button"
-                                className={
-                                  entry.category
-                                    ? "category-chip"
-                                    : "category-chip empty"
-                                }
-                                onClick={open}
-                                aria-label={copy.categoryFor(
-                                  entry.merchant || copy.expense,
-                                  formatDate(entry.date, locale),
-                                )}
-                              >
-                                {entry.category
-                                  ? entry.subcategory
-                                    ? `${entry.category} › ${entry.subcategory}`
-                                    : entry.category
-                                  : copy.uncategorized}
-                              </button>
-                              {!entry.category && suggestions[entry.id] && (
-                                <div>
-                                  <small>
-                                    {copy.suggested} ·{" "}
-                                    {categoryPath(
-                                      categories,
-                                      suggestions[entry.id],
-                                    )}
-                                  </small>
-                                </div>
-                              )}
-                            </td>
-                            <td className="numeric">
-                              {formatMoney(
-                                entry.amount,
-                                entry.currency,
-                                locale,
-                              )}
-                              {entry.status === "PENDING" && (
-                                <div>
-                                  <small>{copy.pendingStatus}</small>
-                                </div>
-                              )}
-                            </td>
-                            <td>
-                              <Menu
-                                label={copy.moreActions}
-                                items={[
-                                  {
-                                    label: copy.expenseDetails,
-                                    onSelect: open,
-                                  },
-                                  {
-                                    label: copy.changeCategory,
-                                    onSelect: open,
-                                  },
-                                  {
-                                    label: copy.sameMerchant,
-                                    disabled: !entry.merchant,
-                                    onSelect: () => {
-                                      setSearchInput(entry.merchant);
-                                      setSearch(entry.merchant);
-                                      setFilter(undefined);
-                                      setPage(1);
-                                    },
-                                  },
-                                  {
-                                    label: copy.sameCategory,
-                                    onSelect: () => {
-                                      setFilter({
-                                        category: entry.category,
-                                        subcategory: entry.subcategory ?? "",
-                                      });
-                                      setPage(1);
-                                    },
-                                  },
-                                ]}
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                {data.expenses.length === 0 && <p>{copy.noMatchingExpenses}</p>}
-                {!showAll && data.expenses.length > RECENT_ROWS && (
-                  <button
-                    type="button"
-                    className="show-more"
-                    onClick={() => setExpanded(true)}
-                  >
-                    {copy.showMore}
-                  </button>
-                )}
-                {showAll && (page > 1 || data.has_more_expenses) && (
-                  <div className="review-actions">
-                    <button
-                      type="button"
-                      disabled={page === 1 || saving || suggesting}
-                      onClick={() => setPage((value) => value - 1)}
-                    >
-                      {copy.previousPage}
-                    </button>
-                    <span>{number.format(page)}</span>
-                    <button
-                      type="button"
-                      disabled={
-                        !data.has_more_expenses ||
-                        page >= 1000 ||
-                        saving ||
-                        suggesting
-                      }
-                      onClick={() => setPage((value) => value + 1)}
-                    >
-                      {copy.nextPage}
-                    </button>
-                  </div>
-                )}
               </section>
             </>
           )}

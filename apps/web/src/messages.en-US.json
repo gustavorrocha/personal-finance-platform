@@ -390,5 +390,12 @@
   "otherAccounts": "Other accounts",
   "inactiveAccounts": "Inactive",
   "accountReportedAt": "Balance reported on {date}",
-  "accountUse": "Use this account in net worth and spending"
+  "accountUse": "Use this account in net worth and spending",
+  "spentIn": "Spent in {month}",
+  "spentAbove": "{percent} above {month}",
+  "spentBelow": "{percent} below {month}",
+  "noPreviousSpending": "No spending the month before",
+  "categoryFilterHint": "Choose one to filter the expenses.",
+  "sixMonthAverage": "6-month average",
+  "search": "Search"
 }

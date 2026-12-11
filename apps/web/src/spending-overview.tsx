@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { formatDate, formatMoney, messages, type Locale } from "./locale";
 import { Help } from "./ui";
 import {
-  categoryComparison,
   categoryMonths,
   change,
   currencies,
@@ -158,7 +157,6 @@ export function MonthlyComparison({
   const copy = messages[locale];
   return (
     <>
-      <Help label={copy.howItWorks}>{copy.monthlyComparisonHelp}</Help>
       <Legend locale={locale} />
       {currencies(rows).map((currency) => {
         const months = monthlyTotals(rows, currency, end, 13);
@@ -174,7 +172,7 @@ export function MonthlyComparison({
             : "");
         return (
           <div className="chart" key={currency}>
-            <h3>{currency}</h3>
+            {currencies(rows).length > 1 && <h3>{currency}</h3>}
             <div className="month-chart">
               {shown.map((entry) => (
                 <button
@@ -288,139 +286,7 @@ export function MonthlyComparison({
           </div>
         );
       })}
-    </>
-  );
-}
-
-export function CategoryComparison({
-  rows,
-  month,
-  locale,
-  onSelect,
-  disabled,
-}: Props & {
-  onSelect: (category: string, subcategory?: string) => void;
-  disabled: boolean;
-}) {
-  const copy = messages[locale];
-  // Categories whose subcategories are shown ("currency|category").
-  const [open, setOpen] = useState<string[]>([]);
-  return (
-    <>
-      <ul className="legend">
-        <li>
-          <i className="swatch bank" aria-hidden="true" />
-          {monthLabel(month, locale, true)}
-        </li>
-        <li>
-          <i className="swatch previous" aria-hidden="true" />
-          {copy.previousMonth}
-        </li>
-      </ul>
-      {currencies(rows).map((currency) => {
-        const entries = categoryComparison(rows, currency, month);
-        if (!entries.length) return null;
-        const max = Math.max(
-          1,
-          ...entries.flatMap((row) => [row.current, row.previous]),
-        );
-        const money = (value: number) =>
-          formatMoney(String(value), currency, locale);
-        const width = (value: number) => `${(Math.max(0, value) / max) * 100}%`;
-        return (
-          <div className="chart" key={currency}>
-            <h3>{currency}</h3>
-            {entries.map((group) => {
-              const id = `${currency}|${group.category}`;
-              const expanded = open.includes(id);
-              return (
-                <div className="category-block" key={group.category}>
-                  {[
-                    { ...group, parent: group.category, child: false },
-                    ...(expanded ? group.subcategories : []).map((row) => ({
-                      ...row,
-                      parent: group.category,
-                      child: true,
-                    })),
-                  ].map((row) => (
-                    <div
-                      className={row.child ? "compare child" : "compare"}
-                      key={`${row.child}-${row.category}`}
-                      title={`${copy.previousMonth}: ${money(row.previous)}`}
-                    >
-                      <span className="category-name">
-                        {!row.child && group.subcategories.length > 0 && (
-                          <button
-                            type="button"
-                            className="icon-button toggle"
-                            aria-expanded={expanded}
-                            aria-label={`${copy.subcategories}: ${row.category || copy.uncategorized}`}
-                            onClick={() =>
-                              setOpen((current) =>
-                                expanded
-                                  ? current.filter((value) => value !== id)
-                                  : [...current, id],
-                              )
-                            }
-                          >
-                            {expanded ? "▾" : "▸"}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="link-button"
-                          disabled={disabled}
-                          aria-label={`${copy.showExpensesOf} ${
-                            row.child
-                              ? `${row.parent || copy.uncategorized} › ${row.category || copy.noSubcategory}`
-                              : row.category || copy.uncategorized
-                          }`}
-                          onClick={() =>
-                            row.child
-                              ? onSelect(row.parent, row.category)
-                              : onSelect(row.category)
-                          }
-                        >
-                          {row.category ||
-                            (row.child
-                              ? copy.noSubcategory
-                              : copy.uncategorized)}
-                        </button>
-                      </span>
-                      <span className="compare-bars" aria-hidden="true">
-                        <i
-                          className="swatch bank"
-                          style={{ width: width(row.current) }}
-                        />
-                        <i
-                          className="swatch previous"
-                          style={{ width: width(row.previous) }}
-                        />
-                      </span>
-                      <span>
-                        {money(row.current)}
-                        <small>
-                          <span className="visually-hidden">
-                            {copy.previousMonth}:{" "}
-                          </span>
-                          {money(row.previous)}
-                        </small>
-                      </span>
-                      <span>
-                        <ChangeText
-                          current={row.current}
-                          previous={row.previous}
-                          locale={locale}
-                        />
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        );
-      })}
+      <Help label={copy.howItWorks}>{copy.monthlyComparisonHelp}</Help>
     </>
   );
 }
