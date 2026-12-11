@@ -30,7 +30,7 @@ import { ManualExpenses } from "./manual-expenses";
 import { SavingsBoxSuggestions } from "./savings-suggestions";
 import { SyncControl } from "./sync-control";
 import { AllocationPlanner } from "./allocation-view";
-import { Choice, Dialog, Icon, Menu, Toast, Help } from "./ui";
+import { Choice, Dialog, Icon, Menu, Toast, Help, revealOnPhone } from "./ui";
 import {
   previousMonth,
   type HistoryRow,
@@ -1411,7 +1411,10 @@ function App() {
                             <button
                               type="button"
                               aria-current={row === current || undefined}
-                              onClick={() => setFocus(row.entry.id)}
+                              onClick={() => {
+                                setFocus(row.entry.id);
+                                revealOnPhone("queue-item");
+                              }}
                             >
                               <span>
                                 <strong>{entryTitle(row.entry)}</strong>

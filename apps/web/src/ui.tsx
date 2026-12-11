@@ -247,3 +247,11 @@ export function useWidth(fallback: number) {
   }, []);
   return [ref, width] as const;
 }
+
+/** On a phone the detail sits below its list: bring it into view once chosen. */
+export function revealOnPhone(id: string) {
+  if (!matchMedia("(max-width: 899px)").matches) return;
+  requestAnimationFrame(() =>
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }),
+  );
+}

@@ -327,7 +327,7 @@ h2 {
   background: var(--surface);
 }
 .step:disabled {
-  opacity: 0.35;
+  color: var(--rule);
   cursor: default;
 }
 h3 {
@@ -365,6 +365,22 @@ select {
 button {
   padding-inline: 0.95rem;
   cursor: pointer;
+}
+/* Unavailable controls read as such without fading: muted ink, dashed edge. */
+button:disabled,
+select:disabled,
+input:disabled {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+button.primary:disabled {
+  border-color: var(--rule);
+  background: transparent;
+  color: var(--muted);
+}
+button:not(:disabled):active {
+  transform: translateY(1px);
 }
 :focus-visible {
   outline: 2px solid var(--link);
@@ -1354,7 +1370,7 @@ tr.returns-benchmark td {
     gap: 0.0625rem;
   }
   .cash-flow-months .month-label {
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     letter-spacing: -0.025em;
   }
 }
@@ -1452,10 +1468,6 @@ tr.returns-benchmark td {
   padding: 0 0.3rem;
   border: 0;
   background: none;
-}
-
-tr.disabled > :not(:last-child) {
-  opacity: 0.55;
 }
 
 .heatmap th,
@@ -1737,7 +1749,8 @@ tr.disabled > :not(:last-child) {
   cursor: pointer;
 }
 .sync-file[aria-disabled="true"] {
-  opacity: 0.55;
+  border-style: dashed;
+  color: var(--muted);
   cursor: not-allowed;
 }
 .sync-file input {
@@ -1922,10 +1935,7 @@ button.primary {
   color: var(--on-button);
   font-weight: 600;
 }
-.allocation button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
+
 @media (max-width: 640px) {
   .allocation-row {
     grid-template-columns: 1fr auto;
@@ -2190,7 +2200,7 @@ details.more > section {
 @media (max-width: 899px) {
   .category-layout,
   .split-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .category-editor {
     position: static;
@@ -2450,7 +2460,7 @@ details.more > section {
 }
 .category-filter small {
   font-family: var(--figures);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-align: right;
 }
 .category-filter small.up {
@@ -2486,7 +2496,8 @@ details.more > section {
   margin-bottom: 1rem;
 }
 .expenses-pane .filters input {
-  flex: 1 1 16rem;
+  flex: 1 1 12rem;
+  min-width: 0;
   max-width: 28rem;
 }
 .spending-head .legend {
@@ -2606,4 +2617,28 @@ details.more > section {
   display: flex;
   gap: 0.5rem;
   margin-top: 0.4rem;
+}
+@media (max-width: 899px) {
+  .spending-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Details scrolled into view clear the sticky top bar. */
+  #account-detail,
+  #category-editor,
+  #queue-item {
+    scroll-margin-top: 6.5rem;
+  }
+}
+@media (max-width: 599px) {
+  .account-list button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .account-list .sparkline {
+    display: none;
+  }
+}
+/* Few columns: the months stay horizontal even on a phone. */
+.upcoming-chart .month-label {
+  writing-mode: horizontal-tb;
+  transform: none;
 }

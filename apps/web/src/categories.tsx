@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { InvestmentClasses } from "./investment-classes";
 import { formatMoney, messages, type Locale } from "./locale";
-import { Help } from "./ui";
+import { Help, revealOnPhone } from "./ui";
 
 export type CategoryNode = {
   id: string;
@@ -152,7 +152,10 @@ export function CategoriesView({
             type="button"
             className="category-pick"
             aria-current={active || undefined}
-            onClick={() => setSelected(node.id)}
+            onClick={() => {
+              setSelected(node.id);
+              revealOnPhone("category-editor");
+            }}
           >
             {node.name}
           </button>

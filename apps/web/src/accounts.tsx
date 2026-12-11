@@ -8,7 +8,7 @@ import {
   type Locale,
 } from "./locale";
 import type { Snapshot } from "./snapshot";
-import { Help, useWidth } from "./ui";
+import { Help, revealOnPhone, useWidth } from "./ui";
 
 type Account = {
   id: string;
@@ -186,7 +186,10 @@ export function AccountsView({ locale }: { locale: Locale }) {
                       <button
                         type="button"
                         aria-current={row.id === current.id || undefined}
-                        onClick={() => setSelected(row.id)}
+                        onClick={() => {
+                          setSelected(row.id);
+                          revealOnPhone("account-detail");
+                        }}
                       >
                         <span className="account-name">
                           <strong>{row.label}</strong>
