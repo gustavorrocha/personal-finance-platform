@@ -339,9 +339,11 @@ export function CashFlow({
 export function ReturnsTile({
   data,
   locale,
+  link = true,
 }: {
   data: InvestmentReturnsData;
   locale: Locale;
+  link?: boolean;
 }) {
   const copy = messages[locale];
   const row = data.rows.find((entry) => entry.kind === "portfolio");
@@ -367,7 +369,7 @@ export function ReturnsTile({
           )}
         </small>
       )}
-      <a href="#investments">{copy.seeInvestments}</a>
+      {link && <a href="#investments">{copy.seeInvestments}</a>}
     </div>
   );
 }

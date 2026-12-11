@@ -431,34 +431,6 @@ function investmentCurrencies(rows: InvestmentRow[]) {
   return [...new Set(rows.map((row) => row.currency))].sort();
 }
 
-export function InvestmentOverview({ rows, month, locale }: InvestmentProps) {
-  const copy = messages[locale];
-  return investmentCurrencies(rows).map((currency) => {
-    const [previous, current] = monthlyInvestments(rows, currency, month, 2);
-    const money = (value: number) =>
-      formatMoney(String(value), currency, locale);
-    return (
-      <div key={`investments-${currency}`}>
-        <span>
-          {copy.netInvested} · {currency}
-        </span>
-        <strong>{money(current.net)}</strong>
-        <small>
-          {money(previous.net)} {copy.inPreviousMonth}
-        </small>
-        <dl className="breakdown">
-          <dt>{copy.contributions}</dt>
-          <dd>{money(current.contribution)}</dd>
-          <dt>{copy.withdrawals}</dt>
-          <dd>{money(current.withdrawal)}</dd>
-          <dt>{copy.investmentIncome}</dt>
-          <dd>{money(current.income)}</dd>
-        </dl>
-      </div>
-    );
-  });
-}
-
 export function InvestmentComparison({
   rows,
   month,
@@ -589,9 +561,14 @@ export type InvestedRow = {
 
 export function InvestedTotal({
   rows,
+  history,
+  month,
   locale,
 }: {
   rows: InvestedRow[];
+  /** Month-end totals; the line under the total compares with the month before. */
+  history: InvestedPoint[];
+  month: string;
   locale: Locale;
 }) {
   const copy = messages[locale];
@@ -608,21 +585,30 @@ export function InvestedTotal({
         .map((row) => row.observed_on)
         .sort()
         .at(-1) ?? "";
+    const total = amount("positions") + amount("savings_boxes");
+    const before = history
+      .filter((row) => row.currency === currency && row.month < month)
+      .map((row) => row.month)
+      .sort()
+      .at(-1);
+    const previous = history
+      .filter((row) => row.currency === currency && row.month === before)
+      .reduce((sum, row) => sum + Number(row.total), 0);
+    const change = total - previous;
     return (
       <div key={`invested-${currency}`}>
         <span>
-          {copy.totalInvested} · {currency}
+          {copy.totalInvested}
+          {currency !== "BRL" && ` · ${currency}`}
         </span>
-        <strong>{money(amount("positions") + amount("savings_boxes"))}</strong>
+        <strong>{money(total)}</strong>
         <small>
-          {copy.latestBalance} {formatDate(latest, locale)}
+          {before
+            ? (change >= 0 ? copy.investedMore : copy.investedLess)
+                .replace("{amount}", money(Math.abs(change)))
+                .replace("{month}", monthLabel(before, locale, true))
+            : `${copy.latestBalance} ${formatDate(latest, locale)}`}
         </small>
-        <dl className="breakdown">
-          <dt>{copy.investmentPositions}</dt>
-          <dd>{money(amount("positions"))}</dd>
-          <dt>{copy.savingsBoxes}</dt>
-          <dd>{money(amount("savings_boxes"))}</dd>
-        </dl>
       </div>
     );
   });

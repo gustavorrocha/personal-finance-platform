@@ -14,6 +14,12 @@ import {
   type RuleScope,
 } from "./expense-dialog";
 import { CashFlow, MonthPace, ReturnsTile, type DailyRow } from "./insights";
+import {
+  ClassMix,
+  InvestedArea,
+  MonthlyReturns,
+  MonthReturnTile,
+} from "./investments-summary";
 import { ManualExpenses } from "./manual-expenses";
 import { SavingsBoxSuggestions } from "./savings-suggestions";
 import { SyncControl } from "./sync-control";
@@ -38,7 +44,6 @@ import {
   type InvestedGap,
   type InvestedPoint,
   InvestedTotal,
-  InvestmentOverview,
   type InvestedRow,
   MonthlyComparison,
   MonthOverview,
@@ -1381,17 +1386,68 @@ function App() {
           {ready && data?.selected && view === "investments" && (
             <>
               <div className="summary">
-                <InvestedTotal rows={invested} locale={locale} />
-                {data.invested_returns && (
-                  <ReturnsTile data={data.invested_returns} locale={locale} />
-                )}
-                <InvestmentOverview
-                  rows={investments}
+                <InvestedTotal
+                  rows={invested}
+                  history={data.invested_history ?? []}
                   month={data.month ?? ""}
                   locale={locale}
                 />
+                {data.invested_returns && (
+                  <ReturnsTile
+                    data={data.invested_returns}
+                    locale={locale}
+                    link={false}
+                  />
+                )}
+                {data.invested_returns && (
+                  <MonthReturnTile
+                    data={data.invested_returns}
+                    locale={locale}
+                  />
+                )}
               </div>
-              <AllocationPlanner locale={locale} />
+              <div className="chart-grid">
+                {(data.invested_history ?? []).length > 0 && (
+                  <section
+                    className="panel"
+                    aria-labelledby="invested-evolution"
+                  >
+                    <h2 id="invested-evolution">{copy.investedEvolution}</h2>
+                    <InvestedArea
+                      rows={data.invested_history ?? []}
+                      locale={locale}
+                    />
+                  </section>
+                )}
+                {(data.invested_returns?.rows ?? []).length > 0 && (
+                  <section
+                    className="panel"
+                    aria-labelledby="investment-returns"
+                  >
+                    <h2 id="investment-returns">{copy.investmentReturns}</h2>
+                    <MonthlyReturns
+                      data={data.invested_returns!}
+                      locale={locale}
+                    />
+                  </section>
+                )}
+              </div>
+              <div className="chart-grid">
+                {(data.invested_history ?? []).length > 0 && (
+                  <section
+                    className="panel"
+                    aria-labelledby="investment-classes"
+                  >
+                    <h2 id="investment-classes">{copy.investmentClasses}</h2>
+                    <ClassMix
+                      rows={data.invested_history ?? []}
+                      month={data.month ?? ""}
+                      locale={locale}
+                    />
+                  </section>
+                )}
+                <AllocationPlanner locale={locale} />
+              </div>
               {data.month && (
                 <MonthlyInvestmentPositions
                   month={data.month}
@@ -1400,46 +1456,50 @@ function App() {
                   locale={locale}
                 />
               )}
-              {(data.invested_history ?? []).length > 0 && (
-                <section className="panel" aria-labelledby="invested-evolution">
-                  <h2 id="invested-evolution">{copy.investedEvolution}</h2>
-                  <InvestedEvolution
-                    rows={data.invested_history ?? []}
-                    gaps={data.invested_gaps ?? []}
-                    locale={locale}
-                  />
-                </section>
-              )}
-              {(data.invested_returns?.rows ?? []).length > 0 && (
-                <section className="panel" aria-labelledby="investment-returns">
-                  <h2 id="investment-returns">{copy.investmentReturns}</h2>
-                  <InvestmentReturns
-                    data={data.invested_returns!}
-                    locale={locale}
-                  />
-                </section>
-              )}
-              {investments.length > 0 && (
-                <section
-                  className="panel"
-                  aria-labelledby="investment-comparison"
-                >
-                  <h2 id="investment-comparison">
-                    {copy.investmentComparison}
-                  </h2>
-                  <InvestmentComparison
-                    rows={investments}
-                    month={data.month ?? ""}
-                    end={data.chart_month ?? data.month ?? ""}
-                    locale={locale}
-                    disabled={saving || suggesting}
-                    onSelect={(value) => {
-                      setPage(1);
-                      setMonth(value);
-                    }}
-                  />
-                </section>
-              )}
+              <details className="panel more">
+                <summary>{copy.investmentDetails}</summary>
+                {(data.invested_history ?? []).length > 0 && (
+                  <section aria-labelledby="invested-evolution-detail">
+                    <h2 id="invested-evolution-detail">
+                      {copy.investedEvolution}
+                    </h2>
+                    <InvestedEvolution
+                      rows={data.invested_history ?? []}
+                      gaps={data.invested_gaps ?? []}
+                      locale={locale}
+                    />
+                  </section>
+                )}
+                {(data.invested_returns?.rows ?? []).length > 0 && (
+                  <section aria-labelledby="investment-returns-detail">
+                    <h2 id="investment-returns-detail">
+                      {copy.investmentReturns}
+                    </h2>
+                    <InvestmentReturns
+                      data={data.invested_returns!}
+                      locale={locale}
+                    />
+                  </section>
+                )}
+                {investments.length > 0 && (
+                  <section aria-labelledby="investment-comparison">
+                    <h2 id="investment-comparison">
+                      {copy.investmentComparison}
+                    </h2>
+                    <InvestmentComparison
+                      rows={investments}
+                      month={data.month ?? ""}
+                      end={data.chart_month ?? data.month ?? ""}
+                      locale={locale}
+                      disabled={saving || suggesting}
+                      onSelect={(value) => {
+                        setPage(1);
+                        setMonth(value);
+                      }}
+                    />
+                  </section>
+                )}
+              </details>
             </>
           )}
         </main>

@@ -372,5 +372,15 @@
   "themeDark": "Dark",
   "connections": "Connections",
   "allShort": "All",
-  "syncAction": "Update"
+  "syncAction": "Update",
+  "allocationEdit": "Edit targets",
+  "allocationTickHelp": "Mark: each class target.",
+  "allocationShort": "Target {target}. {amount} short of it.",
+  "allocationAbove": "Target {target}. {amount} above it.",
+  "allocationOnTarget": "Target {target}. On target.",
+  "investedMore": "{amount} more than in {month}",
+  "investedLess": "{amount} less than in {month}",
+  "monthReturn": "Return in {month}",
+  "monthCdi": "CDI in the month: {percent}",
+  "investmentDetails": "Details: history by class, returns by position and money in and out by month"
 }
