@@ -75,6 +75,23 @@ export function MonthOverview({
               />{" "}
               {copy.vsPreviousMonth} ({money(previous.total)})
             </small>
+            {/* The split at a glance; the list below carries the figures. */}
+            <div className="spend-bar" aria-hidden="true">
+              <i
+                className="swatch bank"
+                style={{ flexGrow: Math.max(0, current.bank) }}
+              />
+              <i
+                className="swatch card"
+                style={{
+                  flexGrow: Math.max(0, current.card - current.pending),
+                }}
+              />
+              <i
+                className="swatch pending"
+                style={{ flexGrow: Math.max(0, current.pending) }}
+              />
+            </div>
             <dl className="breakdown">
               <dt>
                 <i className="swatch bank" aria-hidden="true" />
