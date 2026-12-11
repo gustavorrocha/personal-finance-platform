@@ -8,6 +8,7 @@ await build({
   minify: true,
   outfile: "dist/assets/app.js",
   target: ["es2022"],
+  loader: { ".woff2": "file" },
   define: { "process.env.NODE_ENV": '"production"' },
 });
 await copyFile("index.html", "dist/index.html");

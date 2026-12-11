@@ -1,74 +1,83 @@
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/IBMPlexSans-Medium-Latin1.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("./fonts/IBMPlexSans-SemiBold-Latin1.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./fonts/IBMPlexMono-Medium-Latin1.woff2") format("woff2");
+}
+/* Two themes from one set of tokens: light-dark() follows the system until the
+   person picks one, which sets data-theme on <html>. */
 :root {
-  /* Figures and headings use an engineering grotesque (DIN lineage) that ships
-     with the OS: tabular, narrow, built to be read at a glance. */
-  --figures:
-    Bahnschrift, "DIN Alternate", "Avenir Next Condensed", system-ui, sans-serif;
-  --ink: #152d25;
-  --muted: #42594f;
-  --paper: #f3f5f0;
-  --line: #d4ded4;
-  --brand: #183b2f;
-  --link: #0a6849;
-  --surface: #fff;
-  --button: #183b2f;
-  --tint: #e5efe5;
-  --rule: #a4b6a9;
-  --negative: #a3412b;
-  --warn-bg: #fdf6e3;
-  --warn-text: #7a5200;
-  --neutral: #7a8b83;
-  --previous: #b7c4bb;
-  --stripe: #f5e6c4;
-  /* Chart palette, anchored in the brand green. Validated with the dataviz
-     checker on white: adjacent pairs clear CVD ΔE 12 and normal-vision ΔE 20.
-     Slots 2 and 5 sit under 3:1, so every chart keeps its legend and table. */
-  --s1: #1f7a52;
-  --s2: #d49a1f;
-  --s3: #2f6f9f;
-  --s4: #c2593a;
-  --s5: #8fb33c;
-  --s6: #7d4e86;
-  --s7: #2aa39a;
-  --s8: #a2672a;
+  color-scheme: light dark;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  /* Every figure is monospaced: columns of money line up without effort. */
+  --figures: "IBM Plex Mono", ui-monospace, monospace;
+  --paper: light-dark(#f7f4ec, #171410);
+  --menu: light-dark(#efeadf, #1f1b16);
+  --surface: light-dark(#fffdf8, #1f1b16);
+  --table-head: light-dark(#efeadf, #1f1b16);
+  --tint: light-dark(#ebe4d3, #2a251d);
+  --ink: light-dark(#2a2620, #efe8da);
+  --muted: light-dark(#6a6152, #b0a593);
+  --line: light-dark(#e2dccd, #332d25);
+  --rule: light-dark(#c9bfa9, #5c5245);
+  --button: light-dark(#183b2f, #5cc59a);
+  --on-button: light-dark(#fff, #171410);
+  --brand: var(--button);
+  --link: light-dark(#0a6849, #5cc59a);
+  --negative: light-dark(#a3412b, #f08a6c);
+  --on-negative: light-dark(#fff, #171410);
+  --warn-bg: light-dark(#f3e2b8, #33290f);
+  --warn-text: light-dark(#7a5200, #f0c56a);
+  --on-warn: light-dark(#fff, #33290f);
+  --neutral: light-dark(#8a8172, #8f8676);
+  --previous: light-dark(#cfc6b3, #4d453a);
+  --stripe: light-dark(#f5e6c4, #4a3a14);
+  --shadow: light-dark(rgb(42 38 32 / 16%), rgb(0 0 0 / 45%));
+  --backdrop: light-dark(rgb(42 38 32 / 40%), rgb(0 0 0 / 60%));
+  /* Chart palette, anchored in the brand green. Light steps validated with the
+     dataviz checker on white: adjacent pairs clear CVD ΔE 12 and normal-vision
+     ΔE 20. Dark steps were validated against #17241e. Slots 2 and 5 sit under
+     3:1, so every chart keeps its legend and table. */
+  --s1: light-dark(#1f7a52, #2f9466);
+  --s2: light-dark(#d49a1f, #c48d1c);
+  --s3: light-dark(#2f6f9f, #4a8fd0);
+  --s4: light-dark(#c2593a, #b8563a);
+  --s5: light-dark(#8fb33c, #86ab35);
+  --s6: light-dark(#7d4e86, #8e5a9c);
+  --s7: light-dark(#2aa39a, #33b0a5);
+  --s8: light-dark(#a2672a, #b07a3c);
   --bank: var(--s1);
   --card: var(--s2);
   --spent: var(--s4);
   --invested: var(--s7);
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  font-family: var(--sans);
   color: var(--ink);
   background: var(--paper);
   font-synthesis: none;
 }
-/* Dark mode follows the system setting. Chart hues are their own darker-surface
-   steps (validated against #17241e), not an automatic inversion. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #e1ebe4;
-    --muted: #9db1a6;
-    --paper: #0f1813;
-    --surface: #17241e;
-    --line: #2b3c34;
-    --tint: #20332a;
-    --rule: #50665b;
-    --brand: #10291f;
-    --button: #2a7a56;
-    --link: #5cc59a;
-    --negative: #f08a6c;
-    --warn-bg: #33290f;
-    --warn-text: #f0c56a;
-    --neutral: #8a9b93;
-    --previous: #4f6359;
-    --stripe: #4a3a14;
-    --s1: #2f9466;
-    --s2: #c48d1c;
-    --s3: #4a8fd0;
-    --s4: #b8563a;
-    --s5: #86ab35;
-    --s6: #8e5a9c;
-    --s7: #33b0a5;
-    --s8: #b07a3c;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 a {
   color: var(--link);
@@ -86,8 +95,8 @@ body {
   margin-inline: auto;
 }
 .topbar {
-  background: var(--brand);
-  color: #fff;
+  border-bottom: 1px solid var(--line);
+  background: var(--menu);
 }
 .masthead {
   display: flex;
@@ -107,22 +116,15 @@ body {
 }
 .language select {
   padding-block: 0.3rem;
-  border-color: rgb(255 255 255 / 35%);
-  border-radius: 999px;
   background: none;
-  color: #fff;
   font-size: 0.825rem;
 }
-.language option {
-  color: var(--ink);
-}
 .brand {
-  font-family: var(--figures);
   font-size: 1.1rem;
   font-weight: 600;
 }
 .private {
-  color: #d7ebdc;
+  color: var(--muted);
   font-size: 0.825rem;
 }
 main {
@@ -152,7 +154,6 @@ main {
   gap: 1.25rem;
 }
 h1 {
-  font-family: var(--figures);
   font-weight: 400;
   font-size: 1.05rem;
   line-height: 1.2;
@@ -160,7 +161,6 @@ h1 {
   margin: 0;
 }
 h2 {
-  font-family: var(--figures);
   font-weight: 600;
   font-size: 1.2rem;
   margin: 0 0 1rem;
@@ -182,10 +182,8 @@ h2 {
   border: 0;
   border-radius: 0.35rem;
   background: none;
-  font-family: var(--figures);
-  font-size: clamp(2.1rem, 5.5vw, 3.4rem);
+  font-size: clamp(1.9rem, 4.8vw, 3rem);
   font-weight: 600;
-  font-stretch: 87.5%;
   line-height: 1.1;
   letter-spacing: -0.01em;
   text-transform: capitalize;
@@ -245,9 +243,13 @@ button {
   color: inherit;
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: 0.35rem;
+  border-radius: 999px;
+}
+select {
+  padding-inline-end: 1.6rem;
 }
 button {
+  padding-inline: 0.95rem;
   cursor: pointer;
 }
 :focus-visible {
@@ -263,14 +265,8 @@ button {
 .summary > div,
 .panel,
 .empty {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: 0.65rem;
-  padding: 1.35rem;
-}
-.summary > div:first-child {
-  background: var(--tint);
-  border-color: var(--line);
+  border-top: 1px solid var(--line);
+  padding: 1.75rem 0 0.5rem;
 }
 .summary span,
 .summary small {
@@ -285,9 +281,8 @@ button {
   display: block;
   margin-block: 0.4rem;
   font-family: var(--figures);
-  font-size: clamp(1.9rem, 4vw, 2.6rem);
-  font-weight: 600;
-  font-stretch: 87.5%;
+  font-size: clamp(1.6rem, 3.3vw, 2.15rem);
+  font-weight: 500;
 }
 /* This month's spending leads; net worth follows; the return is a footnote. */
 @media (min-width: 960px) {
@@ -315,6 +310,7 @@ button {
 }
 .bar span:last-child {
   text-align: right;
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 meter {
@@ -408,6 +404,7 @@ meter::-moz-meter-bar {
 .breakdown dd {
   margin: 0;
   text-align: right;
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 .month-chart {
@@ -468,7 +465,7 @@ meter::-moz-meter-bar {
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   background: var(--surface);
-  box-shadow: 0 4px 14px rgb(21 45 37 / 12%);
+  box-shadow: 0 4px 14px var(--shadow);
   font-size: 0.8rem;
   text-align: left;
   font-variant-numeric: tabular-nums;
@@ -509,6 +506,7 @@ summary {
 }
 .compare > span:nth-child(n + 3) {
   text-align: right;
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 .compare small {
@@ -568,6 +566,11 @@ th {
   color: var(--muted);
   font-size: 0.8rem;
 }
+thead th {
+  background: var(--table-head);
+  border-bottom-color: var(--rule);
+  font-weight: 500;
+}
 td:first-child,
 td:nth-child(3) {
   white-space: nowrap;
@@ -582,6 +585,7 @@ th:nth-child(3) {
 }
 .investment-table .numeric {
   text-align: right;
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 
@@ -714,6 +718,7 @@ th:nth-child(3) {
 .numeric {
   text-align: right;
   white-space: nowrap;
+  font-family: var(--figures);
 }
 .icon-button {
   border: 0;
@@ -730,10 +735,10 @@ th:nth-child(3) {
   border-radius: 0.6rem;
   color: var(--ink);
   background: var(--surface);
-  box-shadow: 0 1rem 3rem rgb(21 45 37 / 25%);
+  box-shadow: 0 1rem 3rem var(--shadow);
 }
 .dialog::backdrop {
-  background: rgb(21 45 37 / 40%);
+  background: var(--backdrop);
 }
 .dialog-body {
   display: grid;
@@ -828,7 +833,7 @@ th:nth-child(3) {
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   background: var(--surface);
-  box-shadow: 0 0.5rem 1.5rem rgb(21 45 37 / 18%);
+  box-shadow: 0 0.5rem 1.5rem var(--shadow);
 }
 .menu-items button {
   border: 0;
@@ -874,12 +879,13 @@ th:nth-child(3) {
   gap: 0.75rem;
   padding: 0.6rem 0.6rem 0.6rem 1rem;
   border-radius: 0.5rem;
-  color: #fff;
-  background: var(--brand);
-  box-shadow: 0 0.5rem 1.5rem rgb(21 45 37 / 25%);
+  color: var(--on-button);
+  background: var(--button);
+  box-shadow: 0 0.5rem 1.5rem var(--shadow);
 }
 .toast.error {
-  background: #8f2d22;
+  color: var(--on-negative);
+  background: var(--negative);
 }
 .toast .icon-button {
   color: inherit;
@@ -923,9 +929,9 @@ th:nth-child(3) {
 .notice {
   margin: 0.75rem 0;
   padding: 0.75rem 1rem;
-  border-left: 4px solid #eda100;
-  border-radius: 0.35rem;
+  border-radius: 0.5rem;
   background: var(--warn-bg);
+  color: var(--warn-text);
 }
 .notice p,
 .notice ul {
@@ -1053,6 +1059,7 @@ th:nth-child(3) {
   font-size: 12px;
   fill: var(--muted);
   dominant-baseline: middle;
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 .returns-tooltip {
@@ -1065,7 +1072,7 @@ th:nth-child(3) {
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   background: var(--surface);
-  box-shadow: 0 4px 14px rgb(21 45 37 / 12%);
+  box-shadow: 0 4px 14px var(--shadow);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -1173,7 +1180,7 @@ tr.returns-benchmark td {
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   background: var(--surface);
-  box-shadow: 0 4px 14px rgb(21 45 37 / 12%);
+  box-shadow: 0 4px 14px var(--shadow);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -1237,6 +1244,12 @@ tr.returns-benchmark td {
   border-radius: 0 0 4px 4px;
 }
 .pending-summary {
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: var(--warn-bg);
+  color: var(--warn-text);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1251,11 +1264,18 @@ tr.returns-benchmark td {
   padding: 0;
   list-style: none;
 }
+.pending-summary h2 {
+  margin: 0;
+}
+.pending-summary .button-link {
+  background: var(--warn-text);
+  color: var(--on-warn);
+}
 .button-link {
-  padding: 0.5rem 0.8rem;
-  border-radius: 0.35rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
   background: var(--button);
-  color: #fff;
+  color: var(--on-button);
   text-decoration: none;
   font-weight: 650;
 }
@@ -1263,8 +1283,8 @@ tr.returns-benchmark td {
   margin-inline-start: 0.35rem;
   padding: 0.05rem 0.45rem;
   border-radius: 1rem;
-  background: #a3412b;
-  color: #fff;
+  background: var(--negative);
+  color: var(--on-negative);
   font-size: 0.75rem;
 }
 .settings-link {
@@ -1298,6 +1318,7 @@ tr.disabled > :not(:last-child) {
   padding: 2px;
   text-align: right;
   white-space: nowrap;
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 .heatmap th[scope="row"] {
@@ -1331,7 +1352,7 @@ tr.disabled > :not(:last-child) {
   cursor: pointer;
 }
 .heatmap .cell.dark {
-  color: #fff;
+  color: var(--paper);
 }
 .heatmap .cell.empty {
   color: var(--rule);
@@ -1397,7 +1418,7 @@ tr.disabled > :not(:last-child) {
 .refresh-status {
   margin-block: 1rem -1.75rem;
   padding: 0.65rem 0.85rem;
-  border-left: 3px solid var(--link);
+  border-radius: 0.5rem;
   background: var(--tint);
   font-size: 0.875rem;
 }
@@ -1442,6 +1463,7 @@ tr.disabled > :not(:last-child) {
 .upcoming-lead strong {
   font-size: 1.35rem;
   color: var(--ink);
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 .upcoming-chart .month-plot {
@@ -1454,6 +1476,7 @@ tr.disabled > :not(:last-child) {
   font-size: 0.75rem;
   font-weight: 650;
   color: var(--ink);
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 .installments-table {
@@ -1513,9 +1536,8 @@ tr.disabled > :not(:last-child) {
   align-items: center;
   gap: 0.4rem;
   padding: 0.3rem 0.6rem;
-  border: 1px solid rgb(255 255 255 / 35%);
+  border: 1px solid var(--rule);
   border-radius: 999px;
-  color: #fff;
   cursor: pointer;
   list-style: none;
 }
@@ -1526,13 +1548,13 @@ tr.disabled > :not(:last-child) {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
-  background: #7fd49b;
+  background: var(--link);
 }
 .sync-dot.warn {
-  background: #f3b23e;
+  background: var(--s2);
 }
 .sync-dot.busy {
-  background: #9cc7ff;
+  background: var(--s3);
   animation: sync-pulse 1s ease-in-out infinite alternate;
 }
 @keyframes sync-pulse {
@@ -1557,7 +1579,7 @@ tr.disabled > :not(:last-child) {
   border: 1px solid var(--line);
   border-radius: 0.65rem;
   background: var(--surface);
-  box-shadow: 0 6px 20px rgb(21 45 37 / 18%);
+  box-shadow: 0 6px 20px var(--shadow);
   color: var(--ink);
 }
 .sync-panel .breakdown {
@@ -1619,6 +1641,7 @@ tr.disabled > :not(:last-child) {
 }
 .allocation-inputs input {
   width: 11rem;
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 .panel .allocation-bank {
@@ -1727,6 +1750,7 @@ tr.disabled > :not(:last-child) {
 .allocation-percent input {
   width: 4.8rem;
   text-align: right;
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 .allocation-target small {
@@ -1735,6 +1759,7 @@ tr.disabled > :not(:last-child) {
 .allocation-invest {
   text-align: right;
   color: var(--muted);
+  font-family: var(--figures);
   font-variant-numeric: tabular-nums;
 }
 .allocation-invest.receives {
@@ -1768,8 +1793,8 @@ tr.disabled > :not(:last-child) {
 .allocation .primary {
   background: var(--button);
   border-color: var(--button);
-  color: #fff;
-  font-weight: 650;
+  color: var(--on-button);
+  font-weight: 600;
 }
 .allocation button:disabled {
   opacity: 0.5;
@@ -1795,4 +1820,10 @@ tr.disabled > :not(:last-child) {
   .allocation-actions {
     margin-inline-start: 0;
   }
+}
+
+/* Mono is for figures only: labels in tables of figures stay in the text face. */
+.heatmap th,
+.breakdown .breakdown-note {
+  font-family: var(--sans);
 }
