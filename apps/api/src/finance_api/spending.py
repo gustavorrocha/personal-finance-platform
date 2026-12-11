@@ -273,7 +273,13 @@ async def spending(
         "ORDER BY month, currency, source, status, category, subcategory FORMAT JSONEachRow",
         **window,
     )
-    # Spending per day, for the pace of each month against the previous ones.
+    # Spending per day, for the pace of each month against the previous twelve.
+    daily_window = window | {
+        "since": max(
+            min(date.fromisoformat(window["since"]), month_start(months - 12)),
+            date(1970, 1, 1),
+        ).isoformat()
+    }
     queries["daily"] = dashboard_query(
         "SELECT toString(economic_date) AS day, currency, toString(sum(amount)) AS total "
         "FROM (SELECT item_key, economic_date, currency, toDecimal128(net_amount, 12) AS amount "
@@ -281,7 +287,7 @@ async def spending(
         "UNION ALL SELECT item_key, economic_date, currency, toDecimal128(amount, 12) "
         "FROM analytics.pending_card_spending) "
         f"{in_window}GROUP BY day, currency ORDER BY day, currency FORMAT JSONEachRow",
-        **window,
+        **daily_window,
     )
     queries["investments"] = dashboard_query(
         "SELECT formatDateTime(toStartOfMonth(economic_date), '%Y-%m') AS month, currency, "
@@ -745,6 +751,39 @@ async def update_category(category_id: UUID, category: CategoryInput) -> Respons
 async def archive_category(category_id: UUID) -> Response:
     current = await active_category(category_id)
     await write_category(category_id, current["parent_id"], current["name"], True)
+    return Response(status_code=204)
+
+
+@router.get("/categories/archived")
+async def list_archived_categories():
+    return {
+        "categories": await dashboard_query(
+            "SELECT toString(category_id) AS id, "
+            f"if(parent_id = toUUID('{ZERO_UUID}'), NULL, toString(parent_id)) AS parent_id, name "
+            "FROM analytics.archived_spending_categories ORDER BY name FORMAT JSONEachRow"
+        )
+    }
+
+
+@router.post(
+    "/categories/{category_id}/restore", status_code=204, dependencies=[Depends(same_origin)]
+)
+async def restore_category(category_id: UUID) -> Response:
+    rows = await dashboard_query(
+        "SELECT toString(parent_id) AS parent_id, name "
+        "FROM analytics.archived_spending_categories "
+        "WHERE category_id = {category:UUID} FORMAT JSONEachRow",
+        category=str(category_id),
+    )
+    if not rows:
+        raise HTTPException(404, "Category is not archived")
+    parent = rows[0]["parent_id"]
+    if parent != ZERO_UUID:
+        try:
+            await active_category(UUID(parent))
+        except HTTPException:
+            raise HTTPException(409, "Restore its category first") from None
+    await write_category(category_id, parent, rows[0]["name"], False)
     return Response(status_code=204)
 
 

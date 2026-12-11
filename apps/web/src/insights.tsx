@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon, useWidth } from "./ui";
 import type { InvestmentReturnsData } from "./investment-returns";
 import { formatMoney, messages, type Locale } from "./locale";
 import {
@@ -6,6 +7,7 @@ import {
   monthlyInvestments,
   monthlyTotals,
   cumulative,
+  previousMonth,
   usualPace,
   type DailyRow,
   type HistoryRow,
@@ -14,7 +16,6 @@ import {
 
 export type { DailyRow };
 
-const WIDTH = 640;
 const HEIGHT = 220;
 const PAD = { top: 12, right: 12, bottom: 24, left: 64 };
 
@@ -32,7 +33,8 @@ function niceTicks(max: number) {
   const power = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= raw)!;
   return Array.from(
-    { length: Math.floor(max / step) + 1 },
+    // The top gridline reaches the maximum, so no line runs above the plot.
+    { length: Math.ceil(max / step) + 1 },
     (_, index) => index * step,
   );
 }
@@ -52,6 +54,7 @@ export function MonthPace({
 }) {
   const copy = messages[locale];
   const [hover, setHover] = useState<number>();
+  const [plot, width] = useWidth(640);
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
     signDisplay: "exceptZero",
@@ -64,6 +67,15 @@ export function MonthPace({
       {shown.map((currency) => {
         const current = cumulative(rows, currency, month);
         const { months, average } = usualPace(rows, currency, month);
+        // The previous month, cut to this month's days, and a longer average.
+        const before = previousMonth(month);
+        const lastMonth = rows.some(
+          (row) => row.currency === currency && row.day.startsWith(before),
+        )
+          ? cumulative(rows, currency, before).slice(0, current.length)
+          : [];
+        const year = usualPace(rows, currency, month, 12);
+        const yearly = year.months > months ? year.average : [];
         const last =
           today.slice(0, 7) === month
             ? Number(today.slice(8))
@@ -73,13 +85,19 @@ export function MonthPace({
         const reached = current.slice(0, last);
         const money = (value: number) =>
           formatMoney(String(value), currency, locale);
-        const max = Math.max(1, ...reached, ...average);
+        const max = Math.max(
+          1,
+          ...reached,
+          ...average,
+          ...lastMonth,
+          ...yearly,
+        );
         const ticks = niceTicks(max);
         const top = ticks.at(-1)!;
         const x = (day: number) =>
           PAD.left +
           (day / Math.max(1, current.length - 1)) *
-            (WIDTH - PAD.left - PAD.right);
+            (width - PAD.left - PAD.right);
         const y = (value: number) =>
           HEIGHT - PAD.bottom - (value / top) * (HEIGHT - PAD.top - PAD.bottom);
         const path = (values: number[]) =>
@@ -87,18 +105,37 @@ export function MonthPace({
             .map((value, day) => `${day ? "L" : "M"}${x(day)},${y(value)}`)
             .join("");
         const now = reached.at(-1) ?? 0;
-        const usual = average[Math.max(0, last - 1)] ?? 0;
-        const ratio = usual > 0 ? now / usual - 1 : null;
+        // Like the month total above: against the previous month on the same day,
+        // or the usual pace when there is no previous month.
+        const previous = lastMonth.length
+          ? lastMonth[Math.min(last, lastMonth.length) - 1]
+          : (average[Math.max(0, last - 1)] ?? 0);
+        const ratio = previous > 0 ? now / previous - 1 : null;
+        // Short legend names: the month alone, capitalised.
+        const monthName = (value: string) =>
+          new Intl.DateTimeFormat(locale, {
+            month: "long",
+            timeZone: "UTC",
+          }).format(new Date(`${value}-01T00:00:00Z`));
+        const shortMonth = (value: string) =>
+          monthName(value).charAt(0).toLocaleUpperCase(locale) +
+          monthName(value).slice(1);
+        const averageName = (count: number) =>
+          copy.paceAverage.replace("{months}", String(count));
         const day = hover ?? Math.max(0, last - 1);
         return (
           <div className="chart" key={currency}>
             {shown.length > 1 && <h3>{currency}</h3>}
-            {last > 0 && months > 0 && (
+            {last > 0 && (lastMonth.length > 0 || months > 0) && (
               <p className="headline">
-                {copy.paceHeadline
+                {(lastMonth.length
+                  ? copy.paceHeadlineMonth
+                      .replace("{previous}", money(previous))
+                      .replace("{month}", monthName(before))
+                  : copy.paceHeadline.replace("{usual}", money(previous))
+                )
                   .replace("{day}", String(last))
-                  .replace("{spent}", money(now))
-                  .replace("{usual}", money(usual))}{" "}
+                  .replace("{spent}", money(now))}{" "}
                 {ratio !== null && (
                   <strong className={ratio > 0 ? "over" : "under"}>
                     {percent.format(ratio)}
@@ -109,25 +146,37 @@ export function MonthPace({
             <ul className="legend">
               <li>
                 <i className="swatch line-current" aria-hidden="true" />
-                {monthLabel(month, locale, true)}
+                {shortMonth(month)}
               </li>
+              {lastMonth.length > 0 && (
+                <li>
+                  <i className="swatch line-previous" aria-hidden="true" />
+                  {shortMonth(before)}
+                </li>
+              )}
               <li>
                 <i className="swatch line-usual" aria-hidden="true" />
-                {copy.paceUsual.replace("{months}", String(months))}
+                {averageName(months)}
               </li>
+              {yearly.length > 0 && (
+                <li>
+                  <i className="swatch line-year" aria-hidden="true" />
+                  {averageName(year.months)}
+                </li>
+              )}
             </ul>
-            <div className="plot">
+            <div className="plot" ref={plot}>
               <svg
-                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+                viewBox={`0 0 ${width} ${HEIGHT}`}
                 role="img"
                 aria-label={copy.paceChart}
                 onMouseLeave={() => setHover(undefined)}
                 onMouseMove={(event) => {
                   const box = event.currentTarget.getBoundingClientRect();
                   const position =
-                    ((event.clientX - box.left) / box.width) * WIDTH;
+                    ((event.clientX - box.left) / box.width) * width;
                   const index = Math.round(
-                    ((position - PAD.left) / (WIDTH - PAD.left - PAD.right)) *
+                    ((position - PAD.left) / (width - PAD.left - PAD.right)) *
                       (current.length - 1),
                   );
                   setHover(Math.max(0, Math.min(current.length - 1, index)));
@@ -137,7 +186,7 @@ export function MonthPace({
                   <g key={tick} className="grid">
                     <line
                       x1={PAD.left}
-                      x2={WIDTH - PAD.right}
+                      x2={width - PAD.right}
                       y1={y(tick)}
                       y2={y(tick)}
                     />
@@ -158,6 +207,12 @@ export function MonthPace({
                     {value}
                   </text>
                 ))}
+                {yearly.length > 0 && (
+                  <path className="line year" d={path(yearly)} />
+                )}
+                {lastMonth.length > 0 && (
+                  <path className="line previous" d={path(lastMonth)} />
+                )}
                 {months > 0 && (
                   <path className="line usual" d={path(average)} />
                 )}
@@ -186,7 +241,7 @@ export function MonthPace({
                 <div
                   className="plot-tooltip"
                   style={{
-                    left: `${(x(hover) / WIDTH) * 100}%`,
+                    left: `${(x(hover) / width) * 100}%`,
                     transform:
                       hover > current.length / 2
                         ? "translateX(-100%)"
@@ -201,9 +256,19 @@ export function MonthPace({
                       {monthLabel(month, locale)}: {money(reached[hover])}
                     </span>
                   )}
+                  {hover < lastMonth.length && (
+                    <span>
+                      {monthLabel(before, locale)}: {money(lastMonth[hover])}
+                    </span>
+                  )}
                   {months > 0 && (
                     <span>
-                      {copy.paceUsualShort}: {money(average[hover])}
+                      {averageName(months)}: {money(average[hover])}
+                    </span>
+                  )}
+                  {yearly.length > 0 && (
+                    <span>
+                      {averageName(year.months)}: {money(yearly[hover])}
                     </span>
                   )}
                 </div>
@@ -338,9 +403,11 @@ export function CashFlow({
 export function ReturnsTile({
   data,
   locale,
+  link = true,
 }: {
   data: InvestmentReturnsData;
   locale: Locale;
+  link?: boolean;
 }) {
   const copy = messages[locale];
   const row = data.rows.find((entry) => entry.kind === "portfolio");
@@ -366,7 +433,12 @@ export function ReturnsTile({
           )}
         </small>
       )}
-      <a href="#investments">{copy.seeInvestments}</a>
+      {link && (
+        <a className="action-link" href="#investments">
+          {copy.seeInvestments}
+          <Icon name="chevron" />
+        </a>
+      )}
     </div>
   );
 }

@@ -7,6 +7,10 @@ machine. Account, card and investment data come from
 [Open Finance Brasil](https://openfinancebrasil.org.br), accessed through
 [Pluggy](https://pluggy.ai); public rates and prices value the investments.
 
+![The overview tab, with fictional sample data: spending this month, net worth, month pace and where the money went](docs/images/screens/overview.en.png)
+
+<sub>Screenshots use fictional sample data (made-up banks, amounts and positions), never real accounts.</sub>
+
 ```mermaid
 flowchart LR
     banks["Your banks<br/>(Open Finance)"] --> pluggy["Pluggy<br/>(Meu Pluggy)"]
@@ -114,15 +118,19 @@ financial data: keep it somewhere private, not in this repository or a shared fo
 
 | Tab | What you see |
 |---|---|
-| **Overview** | Spending this month vs. the previous one, month pace against the 6‑month average, where the money went (spent vs. invested), net worth and 12‑month investment return. |
+| **Overview** | Spending this month vs. the same day of the previous one, month pace against the previous month and the 6‑ and 12‑month averages, where the money went (spent vs. invested), net worth and 12‑month investment return. |
 | **Monthly spending** | 12‑month comparison, categories vs. the previous month, spending by category over time, upcoming card spending (installments already committed), a categories‑by‑month table and the list of expenses, where you set categories. |
 | **To review** | Debits the rules cannot classify on their own, such as a PIX to a person, and money that left a savings box without a reported payment. Include or exclude each one. |
-| **Investments** | Positions and savings boxes by month, contributions and withdrawals, and returns compared with the CDI, grouped into classes you define, plus a target allocation: set the share you want in each class and see how to split an amount to invest, without selling, to get as close to it as possible. |
+| **Investments** | Positions and savings boxes by month, contributions and withdrawals, and returns compared with the CDI, grouped into classes you define; open a class to see its return month by month against the CDI. A target allocation sets the share you want in each class and shows how to split an amount to invest, without selling: every class below its target gets part of it, in proportion to what it lacks. |
 | **Accounts** | Each account and card with its balance, limit and details. Disable an account to leave it out, for example a duplicated card. |
 | **Categories** | Your two‑level categories. An optional local AI model can suggest categories; you approve each one. |
 
 All screens filter by connection and month and are available in English and
 Brazilian Portuguese.
+
+![The investments tab, with fictional sample data: invested assets over time, monthly returns against the CDI, classes and target allocation](docs/images/screens/investments.en.png)
+
+<sub>Fictional sample data.</sub>
 
 ## What counts
 

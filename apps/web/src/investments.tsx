@@ -84,14 +84,14 @@ export function MonthlyInvestmentPositions({
       </h2>
       {rows.length ? (
         <>
-          <p>{copy.monthlyPositionHelp}</p>
+          <p className="hint">{copy.monthlyPositionHelp}</p>
           <div
             className="table-wrap"
             role="region"
             aria-labelledby="monthly-positions"
             tabIndex={0}
           >
-            <table>
+            <table className="positions-table">
               <thead>
                 <tr>
                   <th scope="col">{copy.position}</th>
@@ -114,6 +114,28 @@ export function MonthlyInvestmentPositions({
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                {[...new Set(rows.map((row) => row.currency))]
+                  .sort()
+                  .map((currency) => (
+                    <tr key={currency}>
+                      <th scope="row" colSpan={3}>
+                        {copy.total}
+                      </th>
+                      <td className="numeric">
+                        {formatMoney(
+                          String(
+                            rows
+                              .filter((row) => row.currency === currency)
+                              .reduce((sum, row) => sum + Number(row.value), 0),
+                          ),
+                          currency,
+                          locale,
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+              </tfoot>
             </table>
           </div>
         </>

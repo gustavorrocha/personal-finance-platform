@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { formatDate, formatMoney, messages, type Locale } from "./locale";
-import { Help } from "./ui";
+import { useWidth } from "./ui";
 
-const PERIODS = ["month", "3m", "6m", "12m", "ytd"] as const;
+export const PERIODS = ["month", "3m", "6m", "12m", "ytd"] as const;
 type Period = (typeof PERIODS)[number];
 type PeriodReturns = Record<Period, string | null>;
 
@@ -35,7 +35,7 @@ export type InvestmentReturnsData = {
 
 type Line = InvestmentReturnsData["series"]["lines"][number];
 
-const PERIOD_LABELS = {
+export const PERIOD_LABELS = {
   month: "periodMonth",
   "3m": "period3m",
   "6m": "period6m",
@@ -85,12 +85,6 @@ export function InvestmentReturns({
           : row.name;
   return (
     <>
-      <Help label={copy.howItWorks}>
-        {copy.investmentReturnsHelp.replace(
-          "{date}",
-          formatDate(data.end, locale),
-        )}
-      </Help>
       <ReturnsChart
         series={data.series}
         locale={locale}
@@ -161,8 +155,7 @@ export function InvestmentReturns({
   );
 }
 
-const WIDTH = 640;
-const HEIGHT = 260;
+const HEIGHT = 320;
 const PAD = { top: 12, right: 8, bottom: 24, left: 56 };
 const LABEL_WIDTH = 150;
 const STEPS = [
@@ -172,13 +165,10 @@ const STEPS = [
 /** Round tick values covering [low, high] with at most six intervals. */
 function ticks(low: number, high: number) {
   const step = STEPS.find((size) => (high - low) / size <= 6) ?? 1;
-  const values = [];
-  for (
-    let value = Math.floor(low / step) * step;
-    value <= high + step / 2;
-    value += step
-  )
-    values.push(Number(value.toFixed(6)));
+  // From a gridline at or below low to one at or above high: nothing is clipped.
+  const values = [Math.floor(low / step) * step];
+  while (values.at(-1)! < high)
+    values.push(Number((values.at(-1)! + step).toFixed(6)));
   return values;
 }
 
@@ -196,6 +186,7 @@ function ReturnsChart({
   const copy = messages[locale];
   const [hover, setHover] = useState<number>();
   const [mode, setMode] = useState<"values" | "excess">("values");
+  const [plot, width] = useWidth(640);
   const { days } = series;
   if (days.length < 2 || series.lines.length === 0) return null;
   // Classes in the API's order (by name, unclassified last) take the fixed palette;
@@ -220,7 +211,7 @@ function ReturnsChart({
     ...shown.filter(({ line }) => line.kind === "portfolio"),
   ];
   const labelled = shown.length <= LABELLED;
-  const right = WIDTH - PAD.right - (labelled ? LABEL_WIDTH : 0);
+  const right = width - PAD.right - (labelled ? LABEL_WIDTH : 0);
   const values = shown.flatMap(({ line }) =>
     points(line)
       .filter((value): value is string => value !== null)
@@ -239,7 +230,7 @@ function ReturnsChart({
     new Intl.NumberFormat(locale, {
       style: "percent",
       maximumFractionDigits: 2,
-    }).format(value);
+    }).format(value === 0 ? 0 : value);
   // End labels, nudged apart so they never overlap.
   const ends = shown
     .map(({ line }) => ({ line, at: y(Number(points(line)[last])) }))
@@ -286,15 +277,15 @@ function ReturnsChart({
           </li>
         ))}
       </ul>
-      <div className="returns-plot">
+      <div className="returns-plot" ref={plot}>
         <svg
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          viewBox={`0 0 ${width} ${HEIGHT}`}
           role="img"
           aria-label={`${title}: ${summary}`}
           onPointerMove={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
             const position =
-              ((event.clientX - box.left) / box.width) * WIDTH - PAD.left;
+              ((event.clientX - box.left) / box.width) * width - PAD.left;
             const index = Math.round(
               (position / (right - PAD.left)) * (days.length - 1),
             );
@@ -384,7 +375,7 @@ function ReturnsChart({
         {hover !== undefined && (
           <span
             className="returns-tooltip"
-            style={{ left: `${(x(hover) / WIDTH) * 100}%` }}
+            style={{ left: `${(x(hover) / width) * 100}%` }}
             aria-hidden="true"
           >
             <b>{formatDate(days[hover], locale)}</b>

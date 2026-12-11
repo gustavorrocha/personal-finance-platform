@@ -563,6 +563,21 @@ def test_dashboard_excludes_nonexpenses_and_rules_survive_replay(isolated_wareho
             assert Decimal(net["total"]) == Decimal(expected)
             assert report["reviews"][0]["decision"] == ("" if decision == "reset" else decision)
 
+        # A purchase decided while it needed review, then undone after the provider gave it
+        # a category, returns to the queue and stops counting until decided again.
+        bought = next(row for row in report["expenses"] if row["merchant"] == "Corner Bookshop")
+        for decision in ("include", "reset"):
+            silver.execute(
+                "INSERT INTO core.spending_reviews (item_key, transaction_key, decision) "
+                "VALUES ({item:UUID}, {transaction:UUID}, {decision:String})",
+                item=page["selected"]["id"],
+                transaction=bought["id"],
+                decision=decision,
+            )
+        undone = client.get("/api/spending").json()
+        assert any(row["id"] == bought["id"] and not row["decision"] for row in undone["reviews"])
+        assert bought["id"] not in {row["id"] for row in undone["expenses"]}
+
 
 def test_investment_details_and_movement_costs_reach_silver():
     from datetime import UTC, datetime
@@ -723,6 +738,26 @@ def test_categories_are_editable_two_level_and_rules_fall_back(isolated_warehous
         )
         assert "Pets" not in names() and "Ração" not in names()
         assert market_categories() == {("", "")}
+
+        def archived():
+            response = client.get("/api/spending/categories/archived")
+            return {row["name"] for row in response.json()["categories"]}
+
+        def restore(category):
+            return client.post(
+                f"/api/spending/categories/{category}/restore", headers=json_headers
+            ).status_code
+
+        # The subcategory was hidden with its category, not archived itself.
+        assert archived() == {"Pets"} and restore(food) == 404
+        assert restore(pets) == 204
+        assert archived() == set() and market_categories() == {("Pets", "Ração")}
+        client.delete(f"/api/spending/categories/{food}", headers=json_headers)
+        client.delete(f"/api/spending/categories/{pets}", headers=json_headers)
+        assert restore(food) == 409
+        assert restore(pets) == 204 and restore(food) == 204
+        assert "Ração" in names()
+        assert client.post(f"/api/spending/categories/{pets}/restore").status_code == 403
 
 
 def test_savings_box_outflows_and_recurring_entries_fill_unreported_spending(

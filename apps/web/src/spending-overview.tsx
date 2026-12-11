@@ -1,13 +1,16 @@
+import { categorySwatch, type CategoryNode } from "./categories";
 import { useState, type ReactNode } from "react";
 import { formatDate, formatMoney, messages, type Locale } from "./locale";
-import { Help } from "./ui";
+
 import {
-  categoryComparison,
   categoryMonths,
   change,
   currencies,
   monthlyInvestments,
   monthlyTotals,
+  previousMonth,
+  throughDay,
+  type DailyRow,
   type HistoryRow,
   type InvestmentRow,
   type MonthTotal,
@@ -49,18 +52,25 @@ function ChangeText({
 
 export function MonthOverview({
   rows,
+  daily,
+  today,
   month,
   locale,
   children,
-}: Props & { children?: ReactNode }) {
+}: Props & { daily: DailyRow[]; today: string; children?: ReactNode }) {
   const copy = messages[locale];
   const number = new Intl.NumberFormat(locale);
   return (
-    <div className="summary">
+    <div className="summary lead">
       {currencies(rows).map((currency) => {
         const [previous, current] = monthlyTotals(rows, currency, month, 2);
         const money = (value: number) =>
           formatMoney(String(value), currency, locale);
+        // A month under way compares with the previous one up to the same day.
+        const sameDay =
+          today.slice(0, 7) === month
+            ? throughDay(daily, currency, month, Number(today.slice(8)))
+            : undefined;
         return (
           <div key={currency}>
             <span>
@@ -69,12 +79,38 @@ export function MonthOverview({
             <strong>{money(current.total)}</strong>
             <small>
               <ChangeText
-                current={current.total}
-                previous={previous.total}
+                current={sameDay?.current ?? current.total}
+                previous={sameDay?.previous ?? previous.total}
                 locale={locale}
               />{" "}
-              {copy.vsPreviousMonth} ({money(previous.total)})
+              {sameDay
+                ? copy.vsSameDay.replace(
+                    "{month}",
+                    new Intl.DateTimeFormat(locale, {
+                      month: "long",
+                      timeZone: "UTC",
+                    }).format(new Date(`${previousMonth(month)}-01T00:00:00Z`)),
+                  )
+                : copy.vsPreviousMonth}{" "}
+              ({money(sameDay?.previous ?? previous.total)})
             </small>
+            {/* The split at a glance; the list below carries the figures. */}
+            <div className="spend-bar" aria-hidden="true">
+              <i
+                className="swatch bank"
+                style={{ flexGrow: Math.max(0, current.bank) }}
+              />
+              <i
+                className="swatch card"
+                style={{
+                  flexGrow: Math.max(0, current.card - current.pending),
+                }}
+              />
+              <i
+                className="swatch pending"
+                style={{ flexGrow: Math.max(0, current.pending) }}
+              />
+            </div>
             <dl className="breakdown">
               <dt>
                 <i className="swatch bank" aria-hidden="true" />
@@ -141,7 +177,6 @@ export function MonthlyComparison({
   const copy = messages[locale];
   return (
     <>
-      <Help label={copy.howItWorks}>{copy.monthlyComparisonHelp}</Help>
       <Legend locale={locale} />
       {currencies(rows).map((currency) => {
         const months = monthlyTotals(rows, currency, end, 13);
@@ -157,7 +192,7 @@ export function MonthlyComparison({
             : "");
         return (
           <div className="chart" key={currency}>
-            <h3>{currency}</h3>
+            {currencies(rows).length > 1 && <h3>{currency}</h3>}
             <div className="month-chart">
               {shown.map((entry) => (
                 <button
@@ -275,168 +310,10 @@ export function MonthlyComparison({
   );
 }
 
-export function CategoryComparison({
-  rows,
-  month,
-  locale,
-  onSelect,
-  disabled,
-}: Props & {
-  onSelect: (category: string, subcategory?: string) => void;
-  disabled: boolean;
-}) {
-  const copy = messages[locale];
-  // Categories whose subcategories are shown ("currency|category").
-  const [open, setOpen] = useState<string[]>([]);
-  return (
-    <>
-      <ul className="legend">
-        <li>
-          <i className="swatch bank" aria-hidden="true" />
-          {monthLabel(month, locale, true)}
-        </li>
-        <li>
-          <i className="swatch previous" aria-hidden="true" />
-          {copy.previousMonth}
-        </li>
-      </ul>
-      {currencies(rows).map((currency) => {
-        const entries = categoryComparison(rows, currency, month);
-        if (!entries.length) return null;
-        const max = Math.max(
-          1,
-          ...entries.flatMap((row) => [row.current, row.previous]),
-        );
-        const money = (value: number) =>
-          formatMoney(String(value), currency, locale);
-        const width = (value: number) => `${(Math.max(0, value) / max) * 100}%`;
-        return (
-          <div className="chart" key={currency}>
-            <h3>{currency}</h3>
-            {entries.map((group) => {
-              const id = `${currency}|${group.category}`;
-              const expanded = open.includes(id);
-              return (
-                <div className="category-block" key={group.category}>
-                  {[
-                    { ...group, parent: group.category, child: false },
-                    ...(expanded ? group.subcategories : []).map((row) => ({
-                      ...row,
-                      parent: group.category,
-                      child: true,
-                    })),
-                  ].map((row) => (
-                    <div
-                      className={row.child ? "compare child" : "compare"}
-                      key={`${row.child}-${row.category}`}
-                      title={`${copy.previousMonth}: ${money(row.previous)}`}
-                    >
-                      <span className="category-name">
-                        {!row.child && group.subcategories.length > 0 && (
-                          <button
-                            type="button"
-                            className="icon-button toggle"
-                            aria-expanded={expanded}
-                            aria-label={`${copy.subcategories}: ${row.category || copy.uncategorized}`}
-                            onClick={() =>
-                              setOpen((current) =>
-                                expanded
-                                  ? current.filter((value) => value !== id)
-                                  : [...current, id],
-                              )
-                            }
-                          >
-                            {expanded ? "▾" : "▸"}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="link-button"
-                          disabled={disabled}
-                          aria-label={`${copy.showExpensesOf} ${
-                            row.child
-                              ? `${row.parent || copy.uncategorized} › ${row.category || copy.noSubcategory}`
-                              : row.category || copy.uncategorized
-                          }`}
-                          onClick={() =>
-                            row.child
-                              ? onSelect(row.parent, row.category)
-                              : onSelect(row.category)
-                          }
-                        >
-                          {row.category ||
-                            (row.child
-                              ? copy.noSubcategory
-                              : copy.uncategorized)}
-                        </button>
-                      </span>
-                      <span className="compare-bars" aria-hidden="true">
-                        <i
-                          className="swatch bank"
-                          style={{ width: width(row.current) }}
-                        />
-                        <i
-                          className="swatch previous"
-                          style={{ width: width(row.previous) }}
-                        />
-                      </span>
-                      <span>
-                        {money(row.current)}
-                        <small>
-                          {copy.previousMonth}: {money(row.previous)}
-                        </small>
-                      </span>
-                      <span>
-                        <ChangeText
-                          current={row.current}
-                          previous={row.previous}
-                          locale={locale}
-                        />
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        );
-      })}
-    </>
-  );
-}
-
 type InvestmentProps = { rows: InvestmentRow[]; month: string; locale: Locale };
 
 function investmentCurrencies(rows: InvestmentRow[]) {
   return [...new Set(rows.map((row) => row.currency))].sort();
-}
-
-export function InvestmentOverview({ rows, month, locale }: InvestmentProps) {
-  const copy = messages[locale];
-  return investmentCurrencies(rows).map((currency) => {
-    const [previous, current] = monthlyInvestments(rows, currency, month, 2);
-    const money = (value: number) =>
-      formatMoney(String(value), currency, locale);
-    return (
-      <div key={`investments-${currency}`}>
-        <span>
-          {copy.netInvested} · {currency}
-        </span>
-        <strong>{money(current.net)}</strong>
-        <small>
-          {money(previous.net)} {copy.inPreviousMonth}
-        </small>
-        <dl className="breakdown">
-          <dt>{copy.contributions}</dt>
-          <dd>{money(current.contribution)}</dd>
-          <dt>{copy.withdrawals}</dt>
-          <dd>{money(current.withdrawal)}</dd>
-          <dt>{copy.investmentIncome}</dt>
-          <dd>{money(current.income)}</dd>
-        </dl>
-      </div>
-    );
-  });
 }
 
 export function InvestmentComparison({
@@ -454,7 +331,6 @@ export function InvestmentComparison({
   const copy = messages[locale];
   return (
     <>
-      <Help label={copy.howItWorks}>{copy.investmentComparisonHelp}</Help>
       {investmentCurrencies(rows).map((currency) => {
         const months = monthlyInvestments(rows, currency, end);
         const max = Math.max(1, ...months.map((entry) => Math.abs(entry.net)));
@@ -569,9 +445,14 @@ export type InvestedRow = {
 
 export function InvestedTotal({
   rows,
+  history,
+  month,
   locale,
 }: {
   rows: InvestedRow[];
+  /** Month-end totals; the line under the total compares with the month before. */
+  history: InvestedPoint[];
+  month: string;
   locale: Locale;
 }) {
   const copy = messages[locale];
@@ -588,21 +469,30 @@ export function InvestedTotal({
         .map((row) => row.observed_on)
         .sort()
         .at(-1) ?? "";
+    const total = amount("positions") + amount("savings_boxes");
+    const before = history
+      .filter((row) => row.currency === currency && row.month < month)
+      .map((row) => row.month)
+      .sort()
+      .at(-1);
+    const previous = history
+      .filter((row) => row.currency === currency && row.month === before)
+      .reduce((sum, row) => sum + Number(row.total), 0);
+    const change = total - previous;
     return (
       <div key={`invested-${currency}`}>
         <span>
-          {copy.totalInvested} · {currency}
+          {copy.totalInvested}
+          {currency !== "BRL" && ` · ${currency}`}
         </span>
-        <strong>{money(amount("positions") + amount("savings_boxes"))}</strong>
+        <strong>{money(total)}</strong>
         <small>
-          {copy.latestBalance} {formatDate(latest, locale)}
+          {before
+            ? (change >= 0 ? copy.investedMore : copy.investedLess)
+                .replace("{amount}", money(Math.abs(change)))
+                .replace("{month}", monthLabel(before, locale, true))
+            : `${copy.latestBalance} ${formatDate(latest, locale)}`}
         </small>
-        <dl className="breakdown">
-          <dt>{copy.investmentPositions}</dt>
-          <dd>{money(amount("positions"))}</dd>
-          <dt>{copy.savingsBoxes}</dt>
-          <dd>{money(amount("savings_boxes"))}</dd>
-        </dl>
       </div>
     );
   });
@@ -642,7 +532,6 @@ export function InvestedEvolution({
   });
   return (
     <>
-      <Help label={copy.howItWorks}>{copy.investedEvolutionHelp}</Help>
       <div className="returns-mode" role="group" aria-label={copy.chartMode}>
         <button
           type="button"
@@ -914,9 +803,9 @@ export function CategoryMonthsTable({
                             {value > 0 ? (
                               <button
                                 type="button"
-                                className={share > 0.55 ? "cell dark" : "cell"}
+                                className={share > 0.7 ? "cell dark" : "cell"}
                                 style={{
-                                  background: `color-mix(in srgb, #2a78b5 ${Math.round(8 + share * 92)}%, transparent)`,
+                                  background: `color-mix(in srgb, var(--s1) ${Math.round(8 + share * 92)}%, transparent)`,
                                 }}
                                 title={`${name} · ${monthLabel(months[index], locale, true)}: ${money(value)}`}
                                 aria-label={`${copy.showExpensesOf} ${name}, ${monthLabel(months[index], locale, true)}: ${money(value)}`}
@@ -981,11 +870,13 @@ export function CategoryChart({
   rows,
   month,
   end,
+  categories: nodes,
   locale,
   disabled,
   onSelect,
 }: Props & {
   end: string;
+  categories: CategoryNode[];
   disabled: boolean;
   onSelect: (month: string) => void;
 }) {
@@ -1012,7 +903,10 @@ export function CategoryChart({
         name:
           row.category || (focused ? copy.noSubcategory : copy.uncategorized),
         key: row.category,
-        swatch: `series-${index + 1}`,
+        // A category keeps its own colour; subcategories of one are told apart in order.
+        swatch: focused
+          ? `series-${index + 1}`
+          : categorySwatch(nodes, row.category),
         values: row.values,
       })),
       ...(rest.length
@@ -1051,7 +945,7 @@ export function CategoryChart({
         )}
         <ul className="legend">
           {series.map((entry) => (
-            <li key={entry.swatch}>
+            <li key={`${entry.swatch}:${entry.key ?? ""}:${entry.name}`}>
               <i className={`swatch ${entry.swatch}`} aria-hidden="true" />
               {!focused && entry.key !== undefined ? (
                 <button
@@ -1085,7 +979,10 @@ export function CategoryChart({
                   .filter((entry) => entry.values[index] > 0)
                   .sort((a, b) => b.values[index] - a.values[index])
                   .map((entry) => (
-                    <span key={entry.swatch} className="tooltip-row">
+                    <span
+                      key={`${entry.swatch}:${entry.key ?? ""}:${entry.name}`}
+                      className="tooltip-row"
+                    >
                       <i
                         className={`swatch ${entry.swatch}`}
                         aria-hidden="true"
@@ -1105,7 +1002,7 @@ export function CategoryChart({
                 >
                   {[...series].reverse().map((entry) => (
                     <span
-                      key={entry.swatch}
+                      key={`${entry.swatch}:${entry.key ?? ""}:${entry.name}`}
                       className={`swatch ${entry.swatch}`}
                       style={{ flexGrow: entry.values[index] }}
                     />

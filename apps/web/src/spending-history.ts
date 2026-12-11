@@ -179,9 +179,14 @@ export function cumulative(rows: DailyRow[], currency: string, month: string) {
   return values;
 }
 
-/** Average cumulative spending per day over the previous months that had any. */
-export function usualPace(rows: DailyRow[], currency: string, month: string) {
-  const months = Array.from({ length: PACE_MONTHS }, (_, index) =>
+/** Average cumulative spending per day over the previous `count` months that had any. */
+export function usualPace(
+  rows: DailyRow[],
+  currency: string,
+  month: string,
+  count = PACE_MONTHS,
+) {
+  const months = Array.from({ length: count }, (_, index) =>
     previousMonth(month, index + 1),
   ).filter((slot) =>
     rows.some((row) => row.currency === currency && row.day.startsWith(slot)),
@@ -197,6 +202,22 @@ export function usualPace(rows: DailyRow[], currency: string, month: string) {
       : 0,
   );
   return { months: months.length, average };
+}
+
+/** Spending through `day` of the month and of the previous one (through its last
+ * day when it is shorter), so a month under way compares like with like. */
+export function throughDay(
+  rows: DailyRow[],
+  currency: string,
+  month: string,
+  day: number,
+) {
+  const at = (values: number[]) =>
+    values[Math.min(day, values.length) - 1] ?? 0;
+  return {
+    current: at(cumulative(rows, currency, month)),
+    previous: at(cumulative(rows, currency, previousMonth(month))),
+  };
 }
 
 export type CategoryMonths = {

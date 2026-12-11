@@ -50,6 +50,7 @@ def configure(private: Path) -> None:
         "<query>GRANT SELECT ON analytics.own_transfers</query>"
         "<query>GRANT SELECT ON analytics.investments_dashboard</query>"
         "<query>GRANT SELECT ON analytics.spending_categories</query>"
+        "<query>GRANT SELECT ON analytics.archived_spending_categories</query>"
         "<query>GRANT INSERT ON core.spending_categories</query>"
         "<query>GRANT INSERT ON core.category_rules</query>"
         "<query>GRANT SELECT ON analytics.manual_expenses</query>"
