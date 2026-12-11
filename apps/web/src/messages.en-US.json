@@ -419,5 +419,12 @@
   "manualEveryDay": "Day {day} of each month",
   "archivedCategories": "Archived ({count})",
   "restoreCategory": "Restore",
-  "restoreParentFirst": "Restore its parent category first."
+  "restoreParentFirst": "Restore its parent category first.",
+  "classValue": "Value in {month}",
+  "classShare": "Share of the portfolio",
+  "ofCdiColumn": "% of the CDI",
+  "classMonthly": "Return month by month",
+  "classPositions": "Positions in this class",
+  "classPositionsHint": "Returns are before income tax. A position held for less than the period shows its return since it was bought, and its % of the CDI compares the same days. Positions without a rate or a public price have no return and are not listed.",
+  "classNoReturns": "No position in this class has a rate or a public price, so its return cannot be calculated."
 }

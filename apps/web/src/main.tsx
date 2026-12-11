@@ -25,7 +25,9 @@ import {
   InvestedArea,
   MonthlyReturns,
   MonthReturnTile,
+  type ClassChoice,
 } from "./investments-summary";
+import { ClassDetail } from "./class-detail";
 import { ManualExpenses } from "./manual-expenses";
 import { SavingsBoxSuggestions } from "./savings-suggestions";
 import { SyncControl } from "./sync-control";
@@ -202,6 +204,8 @@ function App() {
   const [filter, setFilter] = useState<Filter>();
   // Pending queue: the item in focus and the answer picked for it.
   const [focus, setFocus] = useState<string>();
+  // The investment class whose details are open.
+  const [investmentClass, setInvestmentClass] = useState<ClassChoice>();
   const [choice, setChoice] = useState<{
     id: string;
     value: "include" | "exclude";
@@ -1672,7 +1676,24 @@ function App() {
                       rows={data.invested_history ?? []}
                       month={data.month ?? ""}
                       locale={locale}
+                      onSelect={setInvestmentClass}
                     />
+                    <Dialog
+                      open={investmentClass !== undefined}
+                      title={investmentClass?.name ?? ""}
+                      closeLabel={copy.close}
+                      onClose={() => setInvestmentClass(undefined)}
+                    >
+                      {investmentClass && (
+                        <ClassDetail
+                          choice={investmentClass}
+                          history={data.invested_history ?? []}
+                          returns={data.invested_returns}
+                          month={data.month ?? ""}
+                          locale={locale}
+                        />
+                      )}
+                    </Dialog>
                   </section>
                 )}
                 <AllocationPlanner locale={locale} />

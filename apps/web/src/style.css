@@ -2697,3 +2697,82 @@ details.more > section {
   width: 100%;
   min-width: 0;
 }
+
+/* Investment class details: the class list opens them. */
+.plot .bar.series-2 {
+  fill: var(--s2);
+}
+.plot .bar.series-3 {
+  fill: var(--s3);
+}
+.plot .bar.series-4 {
+  fill: var(--s4);
+}
+.plot .bar.series-5 {
+  fill: var(--s5);
+}
+.plot .bar.series-6 {
+  fill: var(--s6);
+}
+.class-pick {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.class-pick:hover {
+  color: var(--link);
+  text-decoration-style: solid;
+}
+.dialog:has(.class-detail) {
+  width: min(60rem, calc(100vw - 2rem));
+}
+.class-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+.class-detail h3 {
+  margin: 0 0 0.75rem;
+}
+.class-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+  margin: 0;
+}
+.class-facts dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.class-facts dd {
+  margin: 0.25rem 0 0;
+  font-family: var(--figures);
+  font-size: 1.6rem;
+}
+.class-facts dd small {
+  display: block;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.class-returns th[scope="row"] .swatch {
+  margin-right: 0.4rem;
+}
+/* A class may wear the CDI's amber: there the CDI is a dashed ink line. */
+.class-detail .plot .line.cdi {
+  stroke: var(--ink);
+  stroke-dasharray: 5 4;
+}
+.class-detail .swatch.line-cdi {
+  border-top: 2px dashed var(--ink);
+}
+.class-returns th[scope="row"] {
+  white-space: nowrap;
+}

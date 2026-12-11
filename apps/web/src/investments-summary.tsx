@@ -155,9 +155,13 @@ export function InvestedArea({
  * the previous month's end. The first month is skipped: it starts mid-month. */
 export function monthlyReturns(
   series: InvestmentReturnsData["series"],
-  kind: "portfolio" | "cdi",
+  kind: "portfolio" | "cdi" | "class",
+  key = "",
 ) {
-  const values = series.lines.find((line) => line.kind === kind)?.values ?? [];
+  const values =
+    series.lines.find(
+      (line) => line.kind === kind && (kind !== "class" || line.key === key),
+    )?.values ?? [];
   const ends = series.days
     .map((day, index) => ({ month: day.slice(0, 7), index }))
     .filter(
@@ -181,22 +185,31 @@ export function monthlyReturns(
   return result;
 }
 
-/** The portfolio's return each month as bars, the CDI's as a line. */
+/** The portfolio's (or one class's) return each month as bars, the CDI's as a line. */
 export function MonthlyReturns({
   data,
   locale,
+  line,
 }: {
   data: InvestmentReturnsData;
   locale: Locale;
+  /** One class instead of the whole portfolio. */
+  line?: { key: string; name: string; swatch: string };
 }) {
   const copy = messages[locale];
   const [plot, width] = useWidth(520);
   const [hover, setHover] = useState<number>();
-  const portfolio = monthlyReturns(data.series, "portfolio").slice(-12);
+  const portfolio = monthlyReturns(
+    data.series,
+    line ? "class" : "portfolio",
+    line?.key,
+  ).slice(-12);
   const cdi = new Map(
     monthlyReturns(data.series, "cdi").map((row) => [row.month, row.value]),
   );
-  if (!portfolio.length) return null;
+  const label = line?.name ?? copy.returnsPortfolio;
+  const swatch = line?.swatch ?? "series-1";
+  if (!portfolio.some((row) => row.value !== null)) return null;
   const percent = (value: number | null | undefined, digits = 1) =>
     value == null
       ? "—"
@@ -230,8 +243,8 @@ export function MonthlyReturns({
     <>
       <ul className="legend">
         <li>
-          <i className="swatch series-1" aria-hidden="true" />
-          {copy.returnsPortfolio}
+          <i className={`swatch ${swatch}`} aria-hidden="true" />
+          {label}
         </li>
         <li>
           <i className="swatch line-cdi" aria-hidden="true" />
@@ -245,7 +258,7 @@ export function MonthlyReturns({
           aria-label={portfolio
             .map(
               (row) =>
-                `${monthName(row.month, locale, true)}: ${copy.returnsPortfolio} ${percent(row.value)}, ${copy.returnsCdi} ${percent(cdi.get(row.month))}`,
+                `${monthName(row.month, locale, true)}: ${label} ${percent(row.value)}, ${copy.returnsCdi} ${percent(cdi.get(row.month))}`,
             )
             .join("; ")}
           onMouseLeave={() => setHover(undefined)}
@@ -273,7 +286,7 @@ export function MonthlyReturns({
             row.value === null ? null : (
               <rect
                 key={row.month}
-                className="bar series-1"
+                className={`bar ${swatch}`}
                 x={cx(index) - bar / 2}
                 y={y(Math.max(0, row.value))}
                 width={bar}
@@ -309,7 +322,7 @@ export function MonthlyReturns({
           >
             <b>{monthName(portfolio[hover].month, locale, true)}</b>
             <span>
-              {copy.returnsPortfolio}: {percent(portfolio[hover].value, 2)}
+              {label}: {percent(portfolio[hover].value, 2)}
             </span>
             <span>
               {copy.returnsCdi}: {percent(cdi.get(portfolio[hover].month), 2)}
@@ -321,15 +334,25 @@ export function MonthlyReturns({
   );
 }
 
+export type ClassChoice = {
+  key: string;
+  name: string;
+  swatch: string;
+  currency: string;
+};
+
 /** How the money invested at the month's end splits across classes. */
 export function ClassMix({
   rows,
   month,
   locale,
+  onSelect,
 }: {
   rows: InvestedPoint[];
   month: string;
   locale: Locale;
+  /** Opens one class's details; a slot folding several classes is not a choice. */
+  onSelect?: (choice: ClassChoice) => void;
 }) {
   const copy = messages[locale];
   const label = (row: { key: string; name: string }) =>
@@ -353,15 +376,19 @@ export function ClassMix({
         Number(!a) - Number(!b) ||
         (names.get(a) ?? "").localeCompare(names.get(b) ?? ""),
     );
-    const slots = new Map<number, { name: string; total: number }>();
+    const slots = new Map<
+      number,
+      { name: string; total: number; keys: Set<string> }
+    >();
     for (const row of own.filter((entry) => entry.month === shown)) {
       const index = Math.min(ranked.indexOf(row.key), SERIES - 1);
       const name =
         index === SERIES - 1 && ranked.length > SERIES
           ? copy.otherComponents
           : label(row);
-      const slot = slots.get(index) ?? { name, total: 0 };
+      const slot = slots.get(index) ?? { name, total: 0, keys: new Set() };
       slot.total += Number(row.total);
+      slot.keys.add(row.key);
       slots.set(index, slot);
     }
     const items = [...slots.entries()]
@@ -388,7 +415,24 @@ export function ClassMix({
                   className={`swatch series-${index + 1}`}
                   aria-hidden="true"
                 />
-                {slot.name}
+                {onSelect && slot.keys.size === 1 ? (
+                  <button
+                    type="button"
+                    className="class-pick"
+                    onClick={() =>
+                      onSelect({
+                        key: [...slot.keys][0],
+                        name: slot.name,
+                        swatch: `series-${index + 1}`,
+                        currency,
+                      })
+                    }
+                  >
+                    {slot.name}
+                  </button>
+                ) : (
+                  slot.name
+                )}
               </dt>
               <dd>
                 {formatMoney(String(slot.total), currency, locale)}

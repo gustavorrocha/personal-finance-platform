@@ -420,7 +420,14 @@
     "manualEveryDay": "2ab0c97053dac52268b20025ac30da986f019ac0382eb6dec238eb850534755a",
     "archivedCategories": "1114970e11f9b8ebc85e884e082a22da509d64392d14e7b2ee08b05642312b40",
     "restoreCategory": "a76e13b9839270eb73ed11417f7d8acca55df0ad52065799361631d0fff74f27",
-    "restoreParentFirst": "90898a6c0dd076c38f71f5002db8ad8b3adbfe54244c299c4f690463d7c57852"
+    "restoreParentFirst": "90898a6c0dd076c38f71f5002db8ad8b3adbfe54244c299c4f690463d7c57852",
+    "classValue": "7cb6442545cdf576921d7ebf335090254ed0cd809ea5dced51dc30f8937d146b",
+    "classShare": "7ab8debfa8e64793dc729e0a6540c6a964b2e4efa13d922acf81cf9ee906e874",
+    "ofCdiColumn": "722d6ecbb6f7279b94e72e0e31c5cbe68f74b0ed0ca8b63a9d698db32d8cb730",
+    "classMonthly": "71b50103df2893f1d69cfa1f5f51de5f2ea09d6933af00b3aaab16338f3827d2",
+    "classPositions": "1c9cf74c7304780831bcc9d4b21af61340d3e6d5b8a5b89518d425cc96577334",
+    "classPositionsHint": "711cd7f8f0590828e266f99310d75392f8f15bd50c3e5a5972efbd877668908f",
+    "classNoReturns": "3d2254c5343a1558fbb4875166cce4132a0436fbc9c27fc8044cc38aabedc59f"
   },
   "messages": {
     "brand": "Finanças Pessoais",
@@ -843,6 +850,13 @@
     "manualEveryDay": "Todo dia {day}",
     "archivedCategories": "Arquivadas ({count})",
     "restoreCategory": "Reativar",
-    "restoreParentFirst": "Reative primeiro a categoria principal."
+    "restoreParentFirst": "Reative primeiro a categoria principal.",
+    "classValue": "Valor em {month}",
+    "classShare": "Participação na carteira",
+    "ofCdiColumn": "% do CDI",
+    "classMonthly": "Rentabilidade mês a mês",
+    "classPositions": "Posições desta classe",
+    "classPositionsHint": "Rentabilidade antes do IR. Uma posição mantida há menos tempo que o período mostra a rentabilidade desde a compra, e o % do CDI compara os mesmos dias. Posições sem taxa nem preço público não têm rentabilidade calculada e não aparecem aqui.",
+    "classNoReturns": "Nenhuma posição desta classe tem taxa ou preço público, então não dá para calcular a rentabilidade."
   }
 }

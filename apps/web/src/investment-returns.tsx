@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatDate, formatMoney, messages, type Locale } from "./locale";
 import { Help, useWidth } from "./ui";
 
-const PERIODS = ["month", "3m", "6m", "12m", "ytd"] as const;
+export const PERIODS = ["month", "3m", "6m", "12m", "ytd"] as const;
 type Period = (typeof PERIODS)[number];
 type PeriodReturns = Record<Period, string | null>;
 
@@ -35,7 +35,7 @@ export type InvestmentReturnsData = {
 
 type Line = InvestmentReturnsData["series"]["lines"][number];
 
-const PERIOD_LABELS = {
+export const PERIOD_LABELS = {
   month: "periodMonth",
   "3m": "period3m",
   "6m": "period6m",
