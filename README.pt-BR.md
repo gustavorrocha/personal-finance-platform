@@ -7,6 +7,10 @@ inteiramente na sua máquina. Os dados de contas, cartões e investimentos vêm 
 [Open Finance Brasil](https://openfinancebrasil.org.br), acessados por meio da
 [Pluggy](https://pluggy.ai); taxas e preços públicos avaliam os investimentos.
 
+![A aba Visão geral, com dados fictícios: gasto do mês, patrimônio líquido, ritmo do mês e para onde foi o dinheiro](docs/images/screens/overview.pt-BR.png)
+
+<sub>As capturas de tela usam dados fictícios de exemplo (bancos, valores e posições inventados), nunca contas reais.</sub>
+
 ```mermaid
 flowchart LR
     banks["Seus bancos<br/>(Open Finance)"] --> pluggy["Pluggy<br/>(Meu Pluggy)"]
@@ -118,14 +122,18 @@ pasta compartilhada.
 
 | Aba | O que você vê |
 |---|---|
-| **Visão geral** | Gasto do mês contra o anterior, ritmo do mês contra a média de 6 meses, para onde foi o dinheiro (gasto x investido), patrimônio líquido e rentabilidade dos investimentos em 12 meses. |
+| **Visão geral** | Gasto do mês contra o mesmo dia do mês anterior, ritmo do mês contra o mês anterior e as médias de 6 e 12 meses, para onde foi o dinheiro (gasto x investido), patrimônio líquido e rentabilidade dos investimentos em 12 meses. |
 | **Gastos mensais** | Comparativo de 12 meses, categorias contra o mês anterior, gastos por categoria ao longo do tempo, gastos futuros no cartão (parcelas já comprometidas), tabela de categorias por mês e a lista de despesas, onde você define as categorias. |
 | **Pendências** | Débitos que as regras não conseguem classificar sozinhas, como um PIX para uma pessoa, e dinheiro que saiu de uma caixinha sem pagamento informado. Inclua ou exclua cada um. |
-| **Investimentos** | Posições e caixinhas mês a mês, aportes e resgates, e rentabilidade comparada ao CDI, agrupadas em classes que você define, mais uma alocação alvo: defina a participação que quer em cada classe e veja como dividir um valor a investir, sem vender nada, para chegar o mais perto possível dela. |
+| **Investimentos** | Posições e caixinhas mês a mês, aportes e resgates, e rentabilidade comparada ao CDI, agrupadas em classes que você define; abra uma classe para ver a rentabilidade dela mês a mês contra o CDI. A alocação alvo define a participação que você quer em cada classe e mostra como dividir um valor a investir, sem vender nada: cada classe abaixo do alvo recebe uma parte, proporcional ao que falta para ela. |
 | **Contas** | Cada conta e cartão com saldo, limite e detalhes. Desative uma conta para deixá‑la de fora, por exemplo um cartão duplicado. |
 | **Categorias** | Suas categorias em dois níveis. Um modelo de IA local opcional pode sugerir categorias; você aprova cada uma. |
 
 Todas as telas filtram por conexão e mês e estão disponíveis em português e inglês.
+
+![A aba Investimentos, com dados fictícios: patrimônio investido ao longo do tempo, rentabilidade mensal contra o CDI, classes e alocação alvo](docs/images/screens/investments.pt-BR.png)
+
+<sub>Dados fictícios de exemplo.</sub>
 
 ## O que entra na conta
 
