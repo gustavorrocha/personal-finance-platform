@@ -2080,17 +2080,20 @@ details.more > section {
 }
 
 /* Categories: the tree with this month's spending, the selected one edited beside it. */
-.categories-intro h1 {
+.categories-intro h1,
+.page-intro h1 {
   font-weight: 650;
   font-size: clamp(2rem, 4vw, 2.75rem);
   color: var(--ink);
 }
-.categories-intro {
+.categories-intro,
+.page-intro {
   align-items: center;
   padding-bottom: 1.5rem;
   border-bottom: 1px solid var(--line);
 }
-.category-layout {
+.category-layout,
+.split-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 1fr);
   gap: 3rem;
@@ -2150,7 +2153,8 @@ details.more > section {
   border-top: 1px solid var(--line);
   font-size: 1.15rem;
 }
-.category-editor .eyebrow {
+.category-editor .eyebrow,
+.account-detail .eyebrow {
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -2184,7 +2188,8 @@ details.more > section {
   align-items: end;
 }
 @media (max-width: 899px) {
-  .category-layout {
+  .category-layout,
+  .split-layout {
     grid-template-columns: 1fr;
   }
   .category-editor {
@@ -2201,4 +2206,156 @@ details.more > section {
 .category-editor select {
   font-weight: 400;
   font-size: 0.95rem;
+}
+
+/* Accounts: every account grouped by kind, the chosen one in detail. */
+.account-list h2 {
+  margin: 0 0 0.25rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.account-list section + section {
+  margin-top: 1.5rem;
+}
+.account-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.account-list li {
+  border-bottom: 1px solid var(--line);
+}
+.account-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem auto;
+  gap: 1rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.7rem 0.75rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.account-list button:hover {
+  background: var(--table-head);
+}
+.account-list button[aria-current] {
+  background: var(--tint);
+}
+.account-name {
+  display: grid;
+  min-width: 0;
+}
+.account-name strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-name small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.account-list .numeric {
+  font-family: var(--figures);
+  white-space: nowrap;
+}
+.account-list .debt {
+  color: var(--negative);
+}
+.sparkline {
+  width: 6rem;
+  height: 1.5rem;
+}
+.sparkline path {
+  fill: none;
+  stroke: var(--s1);
+  stroke-width: 1.5;
+}
+.sparkline.debt path {
+  stroke: var(--negative);
+}
+.sparkline.off path {
+  stroke: var(--rule);
+}
+.account-detail {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+.account-detail h2 {
+  margin: 0;
+  font-size: 1.9rem;
+}
+.account-detail h3 {
+  margin: 1rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.15rem;
+}
+.account-balance {
+  font-family: var(--figures);
+  font-size: clamp(2.2rem, 4.5vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+.account-detail .hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.plot .line.debt {
+  stroke: var(--negative);
+}
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+.switch input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 1.4rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--tint);
+  cursor: pointer;
+}
+.switch input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.4rem - 6px);
+  height: calc(1.4rem - 6px);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px var(--shadow);
+  transition: transform 0.15s;
+}
+.switch input:checked {
+  border-color: var(--button);
+  background: var(--button);
+}
+.switch input:checked::after {
+  transform: translateX(1.1rem);
+}
+.switch input:disabled {
+  cursor: wait;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch input::after {
+    transition: none;
+  }
 }

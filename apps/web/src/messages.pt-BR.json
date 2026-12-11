@@ -385,7 +385,13 @@
     "monthCdi": "bbd2ed4b063e266aba205f3a595b921c18bdf34db0c2e2e34771dd032b517596",
     "investmentDetails": "8b8af07a13f4f5c6450fd966b2f8d55f20f6dd06c185dd0bbfbe9e8fa73fb8aa",
     "editCategory": "464c4ffd019e1e9691dcf0537c797353ef2b1c1d4833d3d463e5b74ae4547344",
-    "editCategoryTitle": "21610dd6f1db38ba1d55be436d5531e79df529e673e072d90481e5bab89bb7b6"
+    "editCategoryTitle": "21610dd6f1db38ba1d55be436d5531e79df529e673e072d90481e5bab89bb7b6",
+    "bankAccounts": "65e0d0595002737069516d02961539a2d51ac2718679c4d6699fca0632311c83",
+    "creditCards": "a52fcbbc33644d315e787216b2237fa285c1811d68085140430e74f48f4cae57",
+    "otherAccounts": "d7e08b9ac8414af2621e370e28a5ceda3d8c2398e57b41bd46b6dfe273347dc4",
+    "inactiveAccounts": "ac7c949f1211b7814bdd28a698e6c04e05e1a83f9f86e7ad43d2086d00e98afd",
+    "accountReportedAt": "9e7c9220a1dbbcbeae464905038f30bab09a9513733c066505333d09a6e8cb08",
+    "accountUse": "3def738e3cf107b37171db8e4d81bc6e11ae79694024bcd08ce2be00002e80f9"
   },
   "messages": {
     "brand": "Finanças Pessoais",
@@ -773,6 +779,12 @@
     "monthCdi": "CDI do mês: {percent}",
     "investmentDetails": "Detalhes: histórico por classe, rentabilidade por posição e aportes por mês",
     "editCategory": "Editar",
-    "editCategoryTitle": "Editar categoria"
+    "editCategoryTitle": "Editar categoria",
+    "bankAccounts": "Contas bancárias",
+    "creditCards": "Cartões",
+    "otherAccounts": "Outras contas",
+    "inactiveAccounts": "Inativas",
+    "accountReportedAt": "Saldo informado em {date}",
+    "accountUse": "Usar esta conta no patrimônio e nos gastos"
   }
 }

@@ -384,5 +384,11 @@
   "monthCdi": "CDI in the month: {percent}",
   "investmentDetails": "Details: history by class, returns by position and money in and out by month",
   "editCategory": "Edit",
-  "editCategoryTitle": "Edit category"
+  "editCategoryTitle": "Edit category",
+  "bankAccounts": "Bank accounts",
+  "creditCards": "Cards",
+  "otherAccounts": "Other accounts",
+  "inactiveAccounts": "Inactive",
+  "accountReportedAt": "Balance reported on {date}",
+  "accountUse": "Use this account in net worth and spending"
 }

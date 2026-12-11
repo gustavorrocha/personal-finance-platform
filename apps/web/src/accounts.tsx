@@ -1,15 +1,14 @@
-import { useState } from "react";
-import { AccountHistoryView } from "./account-history-view";
-import { summarizeBankBalances } from "./balance-summary";
-import { BalanceSummary } from "./balance-summary-view";
+import { useEffect, useState } from "react";
+import { fetchAccountHistory, type AccountHistory } from "./account-history";
+import { connectionLabel, visibleConnections } from "./connections";
 import {
   formatMoney,
   formatReportedValue,
   messages,
   type Locale,
 } from "./locale";
-import { SnapshotView, type Snapshot } from "./snapshot";
-import { Help } from "./ui";
+import type { Snapshot } from "./snapshot";
+import { Help, useWidth } from "./ui";
 
 type Account = {
   id: string;
@@ -29,6 +28,8 @@ type Account = {
   disabled: boolean;
 };
 type AccountSnapshot = Snapshot & { accounts: Account[] };
+/** An account with the connection it was reported through. */
+type Row = Account & { item: string; institution: string; label: string };
 
 async function setDisabled(item: string, account: string, disabled: boolean) {
   const response = await fetch(`/api/accounts/${account}/disabled`, {
@@ -40,15 +41,266 @@ async function setDisabled(item: string, account: string, disabled: boolean) {
   if (!response.ok) throw new Error();
 }
 
+async function loadSnapshot(item: string | undefined, signal: AbortSignal) {
+  const query = item ? `?${new URLSearchParams({ item })}` : "";
+  const response = await fetch(`/api/accounts${query}`, { signal });
+  if (!response.ok) throw new Error();
+  return (await response.json()) as AccountSnapshot;
+}
+
+/** Every account of every connection, grouped by kind, one shown in detail. */
 export function AccountsView({ locale }: { locale: Locale }) {
   const copy = messages[locale];
-  const number = new Intl.NumberFormat(locale);
+  const [rows, setRows] = useState<Row[]>();
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState<string>();
+  const [histories, setHistories] = useState(
+    new Map<string, AccountHistory | null>(),
+  );
   // Changes made on this page, shown before the next reload.
   const [toggled, setToggled] = useState(new Map<string, boolean>());
-  const [busy, setBusy] = useState<string>();
+  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [truncated, setTruncated] = useState(false);
+
+  useEffect(() => {
+    const request = new AbortController();
+    const signal = AbortSignal.any([
+      request.signal,
+      AbortSignal.timeout(15000),
+    ]);
+    setError(false);
+    void (async () => {
+      const first = await loadSnapshot(undefined, signal);
+      const connections = visibleConnections(first.connections);
+      const snapshots = await Promise.all(
+        connections.map((connection) => loadSnapshot(connection.id, signal)),
+      );
+      const number = new Intl.NumberFormat(locale);
+      const next = snapshots.flatMap((snapshot, index) => {
+        const connection = connections[index];
+        const institution = connectionLabel(
+          first.connections,
+          connection,
+          copy.connection,
+          copy.syntheticDemo,
+        );
+        return snapshot.accounts.map((account, position) => {
+          const kind =
+            account.type === "BANK"
+              ? copy.bankAccount
+              : account.type === "CREDIT"
+                ? copy.creditCard
+                : copy.account;
+          const name = account.name ?? `${kind} ${number.format(position + 1)}`;
+          return {
+            ...account,
+            item: connection.id,
+            institution,
+            label: account.number_suffix
+              ? `${name} · ${copy.accountEnding.replace("{digits}", account.number_suffix)}`
+              : name,
+          };
+        });
+      });
+      if (request.signal.aborted) return;
+      setTruncated(snapshots.some((snapshot) => snapshot.truncated));
+      setRows(next);
+      // Sparklines and the detail chart share one history request per account.
+      for (const row of next)
+        void fetchAccountHistory(row.item, row.id, signal)
+          .then((history) =>
+            setHistories((current) => new Map(current).set(row.id, history)),
+          )
+          .catch(() => undefined);
+    })().catch(() => {
+      if (!request.signal.aborted) setError(true);
+    });
+    return () => request.abort();
+  }, [retry, locale, copy]);
+
+  const isDisabled = (row: Row) => toggled.get(row.id) ?? row.disabled;
+
+  async function toggle(row: Row) {
+    const disabled = !isDisabled(row);
+    setBusy(true);
+    setFailed(false);
+    try {
+      await setDisabled(row.item, row.id, disabled);
+      setToggled((current) => new Map(current).set(row.id, disabled));
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const groups = [
+    {
+      title: copy.bankAccounts,
+      rows: (rows ?? []).filter((r) => !isDisabled(r) && r.type === "BANK"),
+    },
+    {
+      title: copy.creditCards,
+      rows: (rows ?? []).filter((r) => !isDisabled(r) && r.type === "CREDIT"),
+    },
+    {
+      title: copy.otherAccounts,
+      rows: (rows ?? []).filter(
+        (r) => !isDisabled(r) && r.type !== "BANK" && r.type !== "CREDIT",
+      ),
+    },
+    {
+      title: copy.inactiveAccounts,
+      rows: (rows ?? []).filter((r) => isDisabled(r)),
+    },
+  ].filter((group) => group.rows.length);
+  const current =
+    rows?.find((row) => row.id === selected) ?? groups[0]?.rows[0];
+
+  return (
+    <main className="frame accounts-view" aria-busy={!rows && !error}>
+      <div className="intro page-intro">
+        <h1>{copy.accounts}</h1>
+      </div>
+      {!rows && !error && <p role="status">{copy.loadingAccounts}</p>}
+      {error && (
+        <p role="alert">
+          {copy.accountsError}{" "}
+          <button type="button" onClick={() => setRetry((value) => value + 1)}>
+            {copy.reload}
+          </button>
+        </p>
+      )}
+      {rows && !rows.length && <p className="empty">{copy.noAccounts}</p>}
+      {rows && current && (
+        <div className="split-layout">
+          <nav className="account-list" aria-label={copy.accounts}>
+            {groups.map((group) => (
+              <section key={group.title}>
+                <h2>{group.title}</h2>
+                <ul>
+                  {group.rows.map((row) => (
+                    <li key={row.id}>
+                      <button
+                        type="button"
+                        aria-current={row.id === current.id || undefined}
+                        onClick={() => setSelected(row.id)}
+                      >
+                        <span className="account-name">
+                          <strong>{row.label}</strong>
+                          <small>{row.institution}</small>
+                        </span>
+                        <Sparkline
+                          history={histories.get(row.id)}
+                          tone={
+                            isDisabled(row)
+                              ? "off"
+                              : row.type === "CREDIT"
+                                ? "debt"
+                                : "on"
+                          }
+                        />
+                        <span
+                          className={
+                            row.type === "CREDIT" && !isDisabled(row)
+                              ? "numeric debt"
+                              : "numeric"
+                          }
+                        >
+                          {formatReportedValue(
+                            row.balance,
+                            locale,
+                            row.currency,
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {truncated && <p className="hint">{copy.accountLimit}</p>}
+          </nav>
+          <AccountDetail
+            key={current.id}
+            row={current}
+            history={histories.get(current.id)}
+            disabled={isDisabled(current)}
+            busy={busy}
+            failed={failed}
+            onToggle={() => void toggle(current)}
+            locale={locale}
+          />
+        </div>
+      )}
+    </main>
+  );
+}
+
+const HEIGHT = 220;
+const PAD = { top: 10, right: 8, bottom: 22, left: 52 };
+
+/** Balances oldest first, as numbers; observations without one are skipped. */
+function points(history: AccountHistory | null | undefined) {
+  return (history?.observations ?? [])
+    .filter((row) => row.balance !== null)
+    .map((row) => ({ at: row.observed_at, value: Number(row.balance) }))
+    .reverse();
+}
+
+function Sparkline({
+  history,
+  tone,
+}: {
+  history: AccountHistory | null | undefined;
+  tone: "on" | "debt" | "off";
+}) {
+  const values = points(history).map((point) => point.value);
+  if (values.length < 2) return <span className="sparkline" />;
+  const low = Math.min(...values);
+  const span = Math.max(...values) - low || 1;
+  const d = values
+    .map(
+      (value, index) =>
+        `${index ? "L" : "M"}${((index / (values.length - 1)) * 96 + 2).toFixed(1)},${(22 - ((value - low) / span) * 20).toFixed(1)}`,
+    )
+    .join("");
+  return (
+    <svg
+      className={`sparkline ${tone}`}
+      viewBox="0 0 100 24"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path d={d} vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function AccountDetail({
+  row,
+  history,
+  disabled,
+  busy,
+  failed,
+  onToggle,
+  locale,
+}: {
+  row: Row;
+  history: AccountHistory | null | undefined;
+  disabled: boolean;
+  busy: boolean;
+  failed: boolean;
+  onToggle: () => void;
+  locale: Locale;
+}) {
+  const copy = messages[locale];
+  const [expanded, setExpanded] = useState<AccountHistory | null>();
+  const [plot, width] = useWidth(560);
   const observed = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
+    dateStyle: "short",
     timeStyle: "short",
     timeZone: "UTC",
   });
@@ -58,195 +310,163 @@ export function AccountsView({ locale }: { locale: Locale }) {
     timeZone: "UTC",
   });
   const date = (value: string) => day.format(new Date(`${value}T00:00:00Z`));
+  const money = (value: string) =>
+    formatMoney(value, row.currency ?? "BRL", locale);
+  const shown = expanded ?? history;
+  const series = points(shown);
+  const facts = [
+    row.due_date && copy.creditDue.replace("{date}", date(row.due_date)),
+    row.close_date && copy.creditCloses.replace("{date}", date(row.close_date)),
+    row.minimum_payment &&
+      copy.creditMinimum.replace("{amount}", money(row.minimum_payment)),
+    row.credit_limit && `${copy.creditLimit} ${money(row.credit_limit)}`,
+    row.available_credit &&
+      copy.creditAvailable.replace("{amount}", money(row.available_credit)),
+    [row.brand, row.level].filter(Boolean).join(" "),
+  ].filter(Boolean);
 
-  function typeLabel(row: Account) {
-    return row.type === "BANK"
-      ? copy.bankAccount
-      : row.type === "CREDIT"
-        ? copy.creditCard
-        : copy.account;
-  }
-
-  function accountLabel(row: Account, index: number) {
-    const name = row.name ?? `${typeLabel(row)} ${number.format(index + 1)}`;
-    return row.number_suffix
-      ? `${name} · ${copy.accountEnding.replace("{digits}", row.number_suffix)}`
-      : name;
-  }
-
-  const isDisabled = (row: Account) => toggled.get(row.id) ?? row.disabled;
-
-  async function toggle(item: string, row: Account) {
-    const disabled = !isDisabled(row);
-    setBusy(row.id);
-    setFailed(false);
-    try {
-      await setDisabled(item, row.id, disabled);
-      setToggled((current) => new Map(current).set(row.id, disabled));
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(undefined);
-    }
-  }
+  const values = series.map((point) => point.value);
+  const low = Math.min(0, ...values);
+  const high = Math.max(1, ...values);
+  const t0 = series.length ? Date.parse(series[0].at) : 0;
+  const t1 = series.length ? Date.parse(series.at(-1)!.at) : 1;
+  const x = (at: string) =>
+    PAD.left +
+    ((Date.parse(at) - t0) / (t1 - t0 || 1)) * (width - PAD.left - PAD.right);
+  const y = (value: number) =>
+    PAD.top +
+    ((high - value) / (high - low || 1)) * (HEIGHT - PAD.top - PAD.bottom);
+  const compact = new Intl.NumberFormat(locale, { notation: "compact" });
 
   return (
-    <SnapshotView<AccountSnapshot>
-      locale={locale}
-      path="/api/accounts"
-      title={copy.accounts}
-      loadingText={copy.loadingAccounts}
-      errorText={copy.accountsError}
-      emptyText={copy.noAccounts}
-    >
-      {(snapshot) => (
-        <>
-          <section className="panel" aria-labelledby="balances">
-            <h2 id="balances">{copy.reportedBalances}</h2>
-            <Help label={copy.howItWorks}>
-              {copy.balanceHelp} {copy.disabledAccountsHelp}
-            </Help>
-            {!snapshot.truncated && (
-              <BalanceSummary
-                summary={summarizeBankBalances(
-                  snapshot.accounts.filter((row) => !isDisabled(row)),
-                )}
-                title={copy.reportedBankTotals}
-                missingText={copy.incompleteBankTotals}
-                locale={locale}
-                observed={observed}
-              />
-            )}
-            {failed && <p role="alert">{copy.accountToggleError}</p>}
-            {snapshot.accounts.length === 0 ? (
-              <p>{copy.noAccounts}</p>
-            ) : (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{copy.account}</th>
-                      <th scope="col">{copy.balanceOrBill}</th>
-                      <th scope="col">{copy.creditLimit}</th>
-                      <th scope="col">{copy.observedAt}</th>
-                      <th scope="col">{copy.accountActive}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {snapshot.accounts.map((row, index) => {
-                      const money = (value: string) =>
-                        formatMoney(value, row.currency ?? "BRL", locale);
-                      const disabled = isDisabled(row);
-                      const label = accountLabel(row, index);
-                      const terms = [
-                        row.due_date &&
-                          copy.creditDue.replace("{date}", date(row.due_date)),
-                        row.close_date &&
-                          copy.creditCloses.replace(
-                            "{date}",
-                            date(row.close_date),
-                          ),
-                        row.minimum_payment &&
-                          copy.creditMinimum.replace(
-                            "{amount}",
-                            money(row.minimum_payment),
-                          ),
-                      ].filter(Boolean);
-                      return (
-                        <tr
-                          key={row.id}
-                          className={disabled ? "disabled" : undefined}
-                        >
-                          <th scope="row">
-                            {label}
-                            <div>
-                              <small>
-                                {[
-                                  typeLabel(row),
-                                  [row.brand, row.level]
-                                    .filter(Boolean)
-                                    .join(" "),
-                                  disabled && copy.accountDisabled,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </small>
-                            </div>
-                          </th>
-                          <td>
-                            {formatReportedValue(
-                              row.balance,
-                              locale,
-                              row.currency,
-                            )}
-                            {terms.length > 0 && (
-                              <div>
-                                <small>{terms.join(" · ")}</small>
-                              </div>
-                            )}
-                          </td>
-                          <td>
-                            {row.credit_limit ? (
-                              <>
-                                {money(row.credit_limit)}
-                                {row.available_credit && (
-                                  <div>
-                                    <small>
-                                      {copy.creditAvailable.replace(
-                                        "{amount}",
-                                        money(row.available_credit),
-                                      )}
-                                    </small>
-                                  </div>
-                                )}
-                              </>
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                          <td>
-                            <time dateTime={row.observed_at}>
-                              {observed.format(new Date(row.observed_at))}
-                            </time>
-                          </td>
-                          <td>
-                            <input
-                              type="checkbox"
-                              checked={!disabled}
-                              disabled={
-                                busy !== undefined || !snapshot.selected
-                              }
-                              aria-label={copy.accountToggle.replace(
-                                "{name}",
-                                label,
-                              )}
-                              onChange={() =>
-                                void toggle(snapshot.selected!.id, row)
-                              }
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {snapshot.truncated && <p>{copy.accountLimit}</p>}
-          </section>
-          {snapshot.selected && snapshot.accounts.length > 0 && (
-            <AccountHistoryView
-              key={snapshot.selected.id}
-              item={snapshot.selected.id}
-              locale={locale}
-              choices={snapshot.accounts.map((row, index) => ({
-                id: row.id,
-                label: accountLabel(row, index),
-              }))}
+    <section className="account-detail" aria-labelledby="account-detail">
+      <span className="eyebrow">{row.institution}</span>
+      <h2 id="account-detail">{row.label}</h2>
+      <strong className="account-balance">
+        {formatReportedValue(row.balance, locale, row.currency)}
+      </strong>
+      <p className="hint">
+        {copy.accountReportedAt.replace(
+          "{date}",
+          observed.format(new Date(row.observed_at)),
+        )}
+        {facts.length > 0 && <> · {facts.join(" · ")}</>}
+      </p>
+      <label className="switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={!disabled}
+          disabled={busy}
+          onChange={onToggle}
+        />
+        {copy.accountUse}
+      </label>
+      {failed && <p role="alert">{copy.accountToggleError}</p>}
+      <Help label={copy.howItWorks}>
+        {copy.balanceHelp} {copy.disabledAccountsHelp}
+      </Help>
+
+      <h3>{copy.accountHistory}</h3>
+      {history === undefined && <p role="status">{copy.loadingHistory}</p>}
+      {history === null && <p>{copy.noHistory}</p>}
+      {series.length > 1 && (
+        <div className="plot" ref={plot}>
+          <svg
+            viewBox={`0 0 ${width} ${HEIGHT}`}
+            role="img"
+            aria-label={`${copy.accountHistory}: ${observed.format(new Date(series[0].at))} ${money(String(series[0].value))}, ${observed.format(new Date(series.at(-1)!.at))} ${money(String(series.at(-1)!.value))}`}
+          >
+            {[low, (low + high) / 2, high].map((tick) => (
+              <g key={tick} className="grid">
+                <line
+                  x1={PAD.left}
+                  x2={width - PAD.right}
+                  y1={y(tick)}
+                  y2={y(tick)}
+                />
+                <text x={PAD.left - 6} y={y(tick)} dy="0.32em">
+                  {compact.format(tick)}
+                </text>
+              </g>
+            ))}
+            <path
+              className={`line ${row.type === "CREDIT" ? "debt" : "total"}`}
+              d={series
+                .map(
+                  (point, index) =>
+                    `${index ? "L" : "M"}${x(point.at)},${y(point.value)}`,
+                )
+                .join("")}
             />
-          )}
+            {[series[0], series.at(-1)!].map((point, index) => (
+              <text
+                key={point.at}
+                className="axis"
+                x={x(point.at)}
+                y={HEIGHT - 6}
+                style={{ textAnchor: index ? "end" : "start" }}
+              >
+                {day.format(new Date(point.at))}
+              </text>
+            ))}
+          </svg>
+        </div>
+      )}
+      {shown && shown.observations.length > 0 && (
+        <>
+          <div className="table-wrap">
+            <table aria-labelledby="account-detail">
+              <thead>
+                <tr>
+                  <th scope="col">{copy.observedAt}</th>
+                  <th scope="col" className="numeric">
+                    {copy.balance}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.observations.map((entry) => (
+                  <tr key={entry.observed_at}>
+                    <td>
+                      <time dateTime={entry.observed_at}>
+                        {observed.format(new Date(entry.observed_at))}
+                      </time>
+                    </td>
+                    <td className="numeric">
+                      {formatReportedValue(
+                        entry.balance,
+                        locale,
+                        entry.currency,
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {shown.truncated &&
+            (expanded ? (
+              <p className="hint">{copy.expandedHistoryLimit}</p>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  void fetchAccountHistory(
+                    row.item,
+                    row.id,
+                    AbortSignal.timeout(8000),
+                    200,
+                  )
+                    .then(setExpanded)
+                    .catch(() => undefined)
+                }
+              >
+                {copy.expandHistory}
+              </button>
+            ))}
         </>
       )}
-    </SnapshotView>
+    </section>
   );
 }
