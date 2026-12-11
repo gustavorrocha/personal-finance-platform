@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { categoryPath, categoryTree, type CategoryNode } from "./categories";
-import { formatMoney, messages, type Locale } from "./locale";
+import { formatDate, formatMoney, messages, type Locale } from "./locale";
 import { Dialog, Menu, Help } from "./ui";
 
 type Entry = {
@@ -31,17 +31,20 @@ async function send(
   if (!response.ok) throw new Error();
 }
 
-/** Expenses the provider does not report, such as rent paid from a savings box. */
+/** Expenses the provider does not report, such as rent paid from a savings box.
+ * As a launcher it is only the "add expense" button and its form. */
 export function ManualExpenses({
   locale,
   connections,
   categories,
   onChange,
+  launcher = false,
 }: {
   locale: Locale;
   connections: { id: string; label: string }[];
   categories: CategoryNode[];
   onChange: () => void;
+  launcher?: boolean;
 }) {
   const copy = messages[locale];
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -132,32 +135,266 @@ export function ManualExpenses({
   const oneOff = (entry: Entry) => entry.end === entry.start;
   const day = (entry: Entry) =>
     `${entry.start}-${String(entry.day).padStart(2, "0")}`;
+  const month = (value: string) =>
+    new Intl.DateTimeFormat(locale, {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${value}-01T00:00:00Z`));
   const period = (entry: Entry) =>
     oneOff(entry)
-      ? day(entry)
-      : `${entry.start} → ${entry.end ?? copy.noEndMonth} · ${copy.manualDay} ${entry.day}`;
+      ? formatDate(day(entry), locale)
+      : `${copy.manualEveryDay.replace("{day}", String(entry.day))} · ${month(entry.start)} – ${entry.end ? month(entry.end) : copy.noEndMonth}`;
+
+  const addButton = (
+    <button
+      type="button"
+      className="primary"
+      disabled={!connections.length}
+      onClick={() => {
+        setEditing(undefined);
+        setFormItem("");
+        setRecurring(false);
+        setBox("");
+        setFormOpen(true);
+      }}
+    >
+      {copy.launchExpense}
+    </button>
+  );
+  const form = (
+    <Dialog
+      open={formOpen}
+      title={editing ? copy.editManual : copy.launchExpense}
+      closeLabel={copy.close}
+      onClose={() => {
+        setEditing(undefined);
+        setFormOpen(false);
+      }}
+    >
+      <form
+        className="manual-form"
+        key={editing?.id ?? "new"}
+        onSubmit={submit}
+        aria-label={editing ? copy.editManual : copy.addManual}
+      >
+        <label>
+          {copy.manualDescription}
+          <input
+            name="description"
+            required
+            maxLength={80}
+            defaultValue={editing?.description}
+            disabled={busy}
+          />
+        </label>
+        <label>
+          {copy.amount}
+          <input
+            name="amount"
+            required
+            inputMode="decimal"
+            pattern="\d+([.,]\d{1,2})?"
+            defaultValue={editing?.amount.replace(/(\.\d\d)\d*$/, "$1")}
+            disabled={busy}
+          />
+        </label>
+        <label>
+          {copy.paidFromSavingsBox}
+          <select
+            value={box}
+            onChange={(event) => {
+              setBox(event.target.value);
+              if (event.target.value)
+                setFormItem(event.target.value.split("|")[0]);
+            }}
+            disabled={busy}
+          >
+            <option value="">{copy.notFromSavingsBox}</option>
+            {boxes.map((row) => (
+              <option
+                key={`${row.item}|${row.name}`}
+                value={`${row.item}|${row.name}`}
+              >
+                {row.name}
+                {new Set(boxes.map((other) => other.item)).size > 1 &&
+                  ` · ${labels.get(row.item) ?? copy.connection}`}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!box && (
+          <label>
+            {copy.connection}
+            <select
+              name="item"
+              required
+              value={formItem || editing?.item || connections[0]?.id || ""}
+              onChange={(event) => setFormItem(event.target.value)}
+              disabled={busy}
+            >
+              {connections.map((connection) => (
+                <option key={connection.id} value={connection.id}>
+                  {connection.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          {copy.category}
+          <select
+            name="category"
+            defaultValue={editing?.category ?? ""}
+            disabled={busy}
+          >
+            <option value="">{copy.uncategorized}</option>
+            {tree.map((top) => (
+              <optgroup key={top.id} label={top.name}>
+                <option value={top.id}>
+                  {top.name} · {copy.wholeCategory}
+                </option>
+                {top.children.map((child) => (
+                  <option key={child.id} value={child.id}>
+                    {child.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={recurring}
+            onChange={(event) => setRecurring(event.target.checked)}
+            disabled={busy}
+          />
+          {copy.manualRecurring}
+        </label>
+        {recurring ? (
+          <>
+            <label>
+              {copy.manualDay}
+              <input
+                name="day"
+                type="number"
+                min={1}
+                max={31}
+                required
+                defaultValue={editing?.day ?? 5}
+                disabled={busy}
+              />
+            </label>
+            <label>
+              {copy.manualStart}
+              <input
+                name="start"
+                type="month"
+                required
+                defaultValue={editing?.start}
+                disabled={busy}
+              />
+            </label>
+            <label>
+              {copy.manualEnd}
+              <input
+                name="end"
+                type="month"
+                defaultValue={
+                  editing && !oneOff(editing) ? (editing.end ?? "") : ""
+                }
+                disabled={busy}
+              />
+            </label>
+          </>
+        ) : (
+          <label>
+            {copy.manualDate}
+            <input
+              name="date"
+              type="date"
+              required
+              defaultValue={editing && day(editing)}
+              disabled={busy}
+            />
+          </label>
+        )}
+        <label>
+          {copy.manualCnpj}
+          <input
+            name="cnpj"
+            inputMode="numeric"
+            maxLength={18}
+            pattern="[\d./-]*"
+            defaultValue={editing?.cnpj}
+            disabled={busy}
+          />
+        </label>
+        <div className="review-actions">
+          <button
+            type="submit"
+            className="primary"
+            disabled={busy || !connections.length}
+          >
+            {editing ? copy.saveCategory : copy.addManual}
+          </button>
+          {editing && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setEditing(undefined)}
+            >
+              {copy.cancelEdit}
+            </button>
+          )}
+        </div>
+      </form>
+    </Dialog>
+  );
+  const message = status && <p role="status">{copy[status]}</p>;
+
+  if (launcher)
+    return (
+      <>
+        {addButton}
+        {form}
+        {status === "manualSaved" && message}
+      </>
+    );
 
   return (
-    <section className="panel" aria-labelledby="manual-expenses">
-      <h2 id="manual-expenses">{copy.manualExpenses}</h2>
+    <section
+      className="panel manual-expenses"
+      aria-labelledby="manual-expenses"
+    >
+      <div className="panel-head">
+        <h2 id="manual-expenses">{copy.manualExpenses}</h2>
+        {addButton}
+      </div>
       <Help label={copy.howItWorks}>{copy.manualExpensesHelp}</Help>
-      {status && <p role="status">{copy[status]}</p>}
+      {message}
+      {entries.length === 0 && <p className="hint">{copy.manualEmpty}</p>}
       {entries.length > 0 && (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th scope="col">{copy.manualDescription}</th>
-                <th scope="col">{copy.amount}</th>
                 <th scope="col">{copy.manualPeriod}</th>
                 <th scope="col">{copy.category}</th>
-                <th scope="col">{copy.reviewAction}</th>
+                <th scope="col" className="numeric">
+                  {copy.amount}
+                </th>
+                <th scope="col">
+                  <span className="visually-hidden">{copy.reviewAction}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {entries.map((entry) => (
                 <tr key={entry.id}>
-                  <td>
+                  <td className="manual-description">
                     {entry.description}
                     <div>
                       <small>
@@ -168,12 +405,14 @@ export function ManualExpenses({
                       </small>
                     </div>
                   </td>
-                  <td>{formatMoney(entry.amount, entry.currency, locale)}</td>
                   <td>{period(entry)}</td>
                   <td>
                     {entry.category
                       ? categoryPath(categories, entry.category)
                       : copy.uncategorized}
+                  </td>
+                  <td className="numeric">
+                    {formatMoney(entry.amount, entry.currency, locale)}
                   </td>
                   <td>
                     <Menu
@@ -208,203 +447,6 @@ export function ManualExpenses({
           </table>
         </div>
       )}
-      <button
-        type="button"
-        disabled={!connections.length}
-        onClick={() => {
-          setEditing(undefined);
-          setFormItem("");
-          setRecurring(false);
-          setBox("");
-          setFormOpen(true);
-        }}
-      >
-        {copy.addManual}
-      </button>
-      <Dialog
-        open={formOpen}
-        title={editing ? copy.editManual : copy.addManual}
-        closeLabel={copy.close}
-        onClose={() => {
-          setEditing(undefined);
-          setFormOpen(false);
-        }}
-      >
-        <form
-          className="manual-form"
-          key={editing?.id ?? "new"}
-          onSubmit={submit}
-          aria-label={editing ? copy.editManual : copy.addManual}
-        >
-          <label>
-            {copy.manualDescription}
-            <input
-              name="description"
-              required
-              maxLength={80}
-              defaultValue={editing?.description}
-              disabled={busy}
-            />
-          </label>
-          <label>
-            {copy.amount}
-            <input
-              name="amount"
-              required
-              inputMode="decimal"
-              pattern="\d+([.,]\d{1,2})?"
-              defaultValue={editing?.amount.replace(/(\.\d\d)\d*$/, "$1")}
-              disabled={busy}
-            />
-          </label>
-          <label>
-            {copy.paidFromSavingsBox}
-            <select
-              value={box}
-              onChange={(event) => {
-                setBox(event.target.value);
-                if (event.target.value)
-                  setFormItem(event.target.value.split("|")[0]);
-              }}
-              disabled={busy}
-            >
-              <option value="">{copy.notFromSavingsBox}</option>
-              {boxes.map((row) => (
-                <option
-                  key={`${row.item}|${row.name}`}
-                  value={`${row.item}|${row.name}`}
-                >
-                  {row.name}
-                  {new Set(boxes.map((other) => other.item)).size > 1 &&
-                    ` · ${labels.get(row.item) ?? copy.connection}`}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!box && (
-            <label>
-              {copy.connection}
-              <select
-                name="item"
-                required
-                value={formItem || editing?.item || connections[0]?.id || ""}
-                onChange={(event) => setFormItem(event.target.value)}
-                disabled={busy}
-              >
-                {connections.map((connection) => (
-                  <option key={connection.id} value={connection.id}>
-                    {connection.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label>
-            {copy.category}
-            <select
-              name="category"
-              defaultValue={editing?.category ?? ""}
-              disabled={busy}
-            >
-              <option value="">{copy.uncategorized}</option>
-              {tree.map((top) => (
-                <optgroup key={top.id} label={top.name}>
-                  <option value={top.id}>
-                    {top.name} · {copy.wholeCategory}
-                  </option>
-                  {top.children.map((child) => (
-                    <option key={child.id} value={child.id}>
-                      {child.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={recurring}
-              onChange={(event) => setRecurring(event.target.checked)}
-              disabled={busy}
-            />
-            {copy.manualRecurring}
-          </label>
-          {recurring ? (
-            <>
-              <label>
-                {copy.manualDay}
-                <input
-                  name="day"
-                  type="number"
-                  min={1}
-                  max={31}
-                  required
-                  defaultValue={editing?.day ?? 5}
-                  disabled={busy}
-                />
-              </label>
-              <label>
-                {copy.manualStart}
-                <input
-                  name="start"
-                  type="month"
-                  required
-                  defaultValue={editing?.start}
-                  disabled={busy}
-                />
-              </label>
-              <label>
-                {copy.manualEnd}
-                <input
-                  name="end"
-                  type="month"
-                  defaultValue={
-                    editing && !oneOff(editing) ? (editing.end ?? "") : ""
-                  }
-                  disabled={busy}
-                />
-              </label>
-            </>
-          ) : (
-            <label>
-              {copy.manualDate}
-              <input
-                name="date"
-                type="date"
-                required
-                defaultValue={editing && day(editing)}
-                disabled={busy}
-              />
-            </label>
-          )}
-          <label>
-            {copy.manualCnpj}
-            <input
-              name="cnpj"
-              inputMode="numeric"
-              maxLength={18}
-              pattern="[\d./-]*"
-              defaultValue={editing?.cnpj}
-              disabled={busy}
-            />
-          </label>
-          <div className="review-actions">
-            <button type="submit" disabled={busy || !connections.length}>
-              {editing ? copy.saveCategory : copy.addManual}
-            </button>
-            {editing && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setEditing(undefined)}
-              >
-                {copy.cancelEdit}
-              </button>
-            )}
-          </div>
-        </form>
-      </Dialog>
     </section>
   );
 }

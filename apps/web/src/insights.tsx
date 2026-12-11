@@ -32,7 +32,8 @@ function niceTicks(max: number) {
   const power = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= raw)!;
   return Array.from(
-    { length: Math.floor(max / step) + 1 },
+    // The top gridline reaches the maximum, so no line runs above the plot.
+    { length: Math.ceil(max / step) + 1 },
     (_, index) => index * step,
   );
 }

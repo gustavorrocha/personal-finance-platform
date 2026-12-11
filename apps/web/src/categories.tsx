@@ -37,7 +37,7 @@ async function send(
     body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(5000),
   });
-  if (!response.ok) throw new Error();
+  if (!response.ok) throw new Error(String(response.status));
 }
 
 /** Spending of one month by category name, and by "category/subcategory". */
@@ -57,11 +57,15 @@ export function CategoriesView({
 }) {
   const copy = messages[locale];
   const [nodes, setNodes] = useState<CategoryNode[]>();
+  const [archived, setArchived] = useState<CategoryNode[]>([]);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string>();
   const [status, setStatus] = useState<
-    "categoriesError" | "categorySaveError" | "categorySaved"
+    | "categoriesError"
+    | "categorySaveError"
+    | "categorySaved"
+    | "restoreParentFirst"
   >();
 
   useEffect(() => {
@@ -77,6 +81,15 @@ export function CategoriesView({
       .catch(() => {
         if (!request.signal.aborted) setStatus("categoriesError");
       });
+    void fetch("/api/spending/categories/archived", { signal: request.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const result = (await response.json()) as {
+          categories: CategoryNode[];
+        };
+        setArchived(result.categories);
+      })
+      .catch(() => undefined);
     return () => request.abort();
   }, [revision]);
 
@@ -87,8 +100,12 @@ export function CategoriesView({
       await action();
       setStatus("categorySaved");
       setRevision((value) => value + 1);
-    } catch {
-      setStatus("categorySaveError");
+    } catch (error) {
+      setStatus(
+        (error as Error).message === "409"
+          ? "restoreParentFirst"
+          : "categorySaveError",
+      );
     } finally {
       setBusy(false);
     }
@@ -115,6 +132,10 @@ export function CategoriesView({
     )
       return;
     void change(() => send("DELETE", `/${node.id}`));
+  }
+
+  function restore(node: CategoryNode) {
+    void change(() => send("POST", `/${node.id}/restore`));
   }
 
   const tree = categoryTree(nodes ?? []);
@@ -179,23 +200,50 @@ export function CategoriesView({
       </div>
       {status && <p role="status">{copy[status]}</p>}
       <div className="category-layout">
-        <div className="table-wrap">
-          <table className="category-tree">
-            <thead>
-              <tr>
-                <th scope="col">{copy.category}</th>
-                <th scope="col" className="numeric">
-                  {monthName}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {tree.map((top) => [
-                line(top, false),
-                ...top.children.map((child) => line(child, true)),
-              ])}
-            </tbody>
-          </table>
+        <div>
+          <div className="table-wrap">
+            <table className="category-tree">
+              <thead>
+                <tr>
+                  <th scope="col">{copy.category}</th>
+                  <th scope="col" className="numeric">
+                    {monthName}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {tree.map((top) => [
+                  line(top, false),
+                  ...top.children.map((child) => line(child, true)),
+                ])}
+              </tbody>
+            </table>
+          </div>
+          {archived.length > 0 && (
+            <details className="more archived-categories">
+              <summary>
+                {copy.archivedCategories.replace(
+                  "{count}",
+                  String(archived.length),
+                )}
+              </summary>
+              <ul>
+                {archived.map((node) => (
+                  <li key={node.id}>
+                    {categoryPath([...(nodes ?? []), ...archived], node.id)}
+                    <button
+                      type="button"
+                      className="link"
+                      disabled={busy}
+                      onClick={() => restore(node)}
+                    >
+                      {copy.restoreCategory}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
 
         <aside className="category-editor" aria-labelledby="category-editor">

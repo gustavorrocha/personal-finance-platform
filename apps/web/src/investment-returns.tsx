@@ -171,13 +171,10 @@ const STEPS = [
 /** Round tick values covering [low, high] with at most six intervals. */
 function ticks(low: number, high: number) {
   const step = STEPS.find((size) => (high - low) / size <= 6) ?? 1;
-  const values = [];
-  for (
-    let value = Math.floor(low / step) * step;
-    value <= high + step / 2;
-    value += step
-  )
-    values.push(Number(value.toFixed(6)));
+  // From a gridline at or below low to one at or above high: nothing is clipped.
+  const values = [Math.floor(low / step) * step];
+  while (values.at(-1)! < high)
+    values.push(Number((values.at(-1)! + step).toFixed(6)));
   return values;
 }
 

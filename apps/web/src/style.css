@@ -63,7 +63,7 @@
   --s5: light-dark(#8fb33c, #86ab35);
   --s6: light-dark(#7d4e86, #8e5a9c);
   --s7: light-dark(#2aa39a, #33b0a5);
-  --s8: light-dark(#a2672a, #b07a3c);
+  --s8: light-dark(#7593fe, #3548d1);
   --bank: var(--s1);
   --card: var(--s2);
   --spent: var(--s4);
@@ -2641,4 +2641,59 @@ details.more > section {
 .upcoming-chart .month-label {
   writing-mode: horizontal-tb;
   transform: none;
+}
+
+/* Archived categories under the tree, each with a way back. */
+.archived-categories {
+  margin-top: 1.25rem;
+}
+.archived-categories ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.archived-categories li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--muted);
+}
+
+/* Manual entries: head with the add button, then the list. */
+.manual-expenses .panel-head {
+  align-items: center;
+}
+.manual-expenses .manual-description small {
+  color: var(--muted);
+}
+.manual-expenses td:last-child {
+  width: 1%;
+}
+
+/* Spending: search and "add expense" share one row. */
+.expenses-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.expenses-tools .filters {
+  flex: 1 1 18rem;
+  margin-bottom: 0;
+}
+.expenses-tools > [role="status"] {
+  flex-basis: 100%;
+  margin: 0;
+}
+.manual-form label.checkbox,
+.manual-form .review-actions {
+  grid-column: 1 / -1;
+}
+.manual-form input:not([type="checkbox"]),
+.manual-form select {
+  width: 100%;
+  min-width: 0;
 }

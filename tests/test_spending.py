@@ -724,6 +724,26 @@ def test_categories_are_editable_two_level_and_rules_fall_back(isolated_warehous
         assert "Pets" not in names() and "Ração" not in names()
         assert market_categories() == {("", "")}
 
+        def archived():
+            response = client.get("/api/spending/categories/archived")
+            return {row["name"] for row in response.json()["categories"]}
+
+        def restore(category):
+            return client.post(
+                f"/api/spending/categories/{category}/restore", headers=json_headers
+            ).status_code
+
+        # The subcategory was hidden with its category, not archived itself.
+        assert archived() == {"Pets"} and restore(food) == 404
+        assert restore(pets) == 204
+        assert archived() == set() and market_categories() == {("Pets", "Ração")}
+        client.delete(f"/api/spending/categories/{food}", headers=json_headers)
+        client.delete(f"/api/spending/categories/{pets}", headers=json_headers)
+        assert restore(food) == 409
+        assert restore(pets) == 204 and restore(food) == 204
+        assert "Ração" in names()
+        assert client.post(f"/api/spending/categories/{pets}/restore").status_code == 403
+
 
 def test_savings_box_outflows_and_recurring_entries_fill_unreported_spending(
     isolated_warehouse, monkeypatch

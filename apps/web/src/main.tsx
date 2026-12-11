@@ -422,6 +422,13 @@ function App() {
       ),
     ]),
   );
+  // Real connections a manual expense can belong to.
+  const manualConnections = (data?.connections ?? [])
+    .filter((connection) => !connection.is_demo)
+    .map((connection) => ({
+      id: connection.id,
+      label: connectionLabels.get(connection.id) ?? connection.id,
+    }));
   const chosenConnection =
     item === "all" && !hasImportedConnections
       ? (data?.selected?.id ?? "")
@@ -1139,25 +1146,34 @@ function App() {
                       locale={locale}
                     />
                   ) : null}
-                  <form
-                    className="filters"
-                    role="search"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      setPage(1);
-                      setSearch(searchInput.trim());
-                    }}
-                  >
-                    <input
-                      type="search"
-                      aria-label={copy.searchExpenses}
-                      placeholder={copy.searchExpenses}
-                      maxLength={120}
-                      value={searchInput}
-                      onChange={(event) => setSearchInput(event.target.value)}
+                  <div className="expenses-tools">
+                    <form
+                      className="filters"
+                      role="search"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        setPage(1);
+                        setSearch(searchInput.trim());
+                      }}
+                    >
+                      <input
+                        type="search"
+                        aria-label={copy.searchExpenses}
+                        placeholder={copy.searchExpenses}
+                        maxLength={120}
+                        value={searchInput}
+                        onChange={(event) => setSearchInput(event.target.value)}
+                      />
+                      <button type="submit">{copy.search}</button>
+                    </form>
+                    <ManualExpenses
+                      launcher
+                      locale={locale}
+                      categories={categories}
+                      connections={manualConnections}
+                      onChange={() => setRevision((value) => value + 1)}
                     />
-                    <button type="submit">{copy.search}</button>
-                  </form>
+                  </div>
                   {(candidates.length > 0 || suggesting) && (
                     <button
                       type="button"
@@ -1590,13 +1606,7 @@ function App() {
                 <ManualExpenses
                   locale={locale}
                   categories={categories}
-                  connections={(data.connections ?? [])
-                    .filter((connection) => !connection.is_demo)
-                    .map((connection) => ({
-                      id: connection.id,
-                      label:
-                        connectionLabels.get(connection.id) ?? connection.id,
-                    }))}
+                  connections={manualConnections}
                   onChange={() => setRevision((value) => value + 1)}
                 />
               )}

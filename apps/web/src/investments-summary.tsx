@@ -25,9 +25,10 @@ function gridlines(low: number, high: number) {
   const raw = (high - low) / 4 || 1;
   const power = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= raw)!;
-  const values = [];
-  for (let v = Math.floor(low / step) * step; v <= high + step / 2; v += step)
-    values.push(Number(v.toFixed(10)));
+  // From a gridline at or below low to one at or above high: nothing is clipped.
+  const values = [Math.floor(low / step) * step];
+  while (values.at(-1)! < high)
+    values.push(Number((values.at(-1)! + step).toFixed(10)));
   return values;
 }
 

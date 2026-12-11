@@ -748,6 +748,39 @@ async def archive_category(category_id: UUID) -> Response:
     return Response(status_code=204)
 
 
+@router.get("/categories/archived")
+async def list_archived_categories():
+    return {
+        "categories": await dashboard_query(
+            "SELECT toString(category_id) AS id, "
+            f"if(parent_id = toUUID('{ZERO_UUID}'), NULL, toString(parent_id)) AS parent_id, name "
+            "FROM analytics.archived_spending_categories ORDER BY name FORMAT JSONEachRow"
+        )
+    }
+
+
+@router.post(
+    "/categories/{category_id}/restore", status_code=204, dependencies=[Depends(same_origin)]
+)
+async def restore_category(category_id: UUID) -> Response:
+    rows = await dashboard_query(
+        "SELECT toString(parent_id) AS parent_id, name "
+        "FROM analytics.archived_spending_categories "
+        "WHERE category_id = {category:UUID} FORMAT JSONEachRow",
+        category=str(category_id),
+    )
+    if not rows:
+        raise HTTPException(404, "Category is not archived")
+    parent = rows[0]["parent_id"]
+    if parent != ZERO_UUID:
+        try:
+            await active_category(UUID(parent))
+        except HTTPException:
+            raise HTTPException(409, "Restore its category first") from None
+    await write_category(category_id, parent, rows[0]["name"], False)
+    return Response(status_code=204)
+
+
 @router.post("/reviews", status_code=204, dependencies=[Depends(same_origin)])
 async def save_review(review: Review) -> Response:
     where = (

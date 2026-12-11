@@ -414,7 +414,13 @@
     "refundHint": "b3fe56b79351454bff6efa636a2b69f07dbfcb5491f536ecc68ced8e0fb8b099",
     "confirmNext": "b7255c5d411c2a281221330f5356e20d996f36238cd1088d5eb3f48d4e0a57a0",
     "skip": "28d03596d24eeb4eab2d6fe21ca1cb95be7cb1fa6f92933db05e2cc4f4cdfa06",
-    "decidedItems": "01f782ac9a1d1bf2914c8505e4eac211d44e340f6014c3b47b1b5f302e84ee29"
+    "decidedItems": "01f782ac9a1d1bf2914c8505e4eac211d44e340f6014c3b47b1b5f302e84ee29",
+    "launchExpense": "e86bb1b8b43f819b1b2a8820104ffd67da890d19ddc2877e030b561824116c23",
+    "manualEmpty": "29902a8e70fa7b8afb869c13b37b39ba2335032c99d2db2970443419b3282974",
+    "manualEveryDay": "2ab0c97053dac52268b20025ac30da986f019ac0382eb6dec238eb850534755a",
+    "archivedCategories": "1114970e11f9b8ebc85e884e082a22da509d64392d14e7b2ee08b05642312b40",
+    "restoreCategory": "a76e13b9839270eb73ed11417f7d8acca55df0ad52065799361631d0fff74f27",
+    "restoreParentFirst": "90898a6c0dd076c38f71f5002db8ad8b3adbfe54244c299c4f690463d7c57852"
   },
   "messages": {
     "brand": "Finanças Pessoais",
@@ -831,6 +837,12 @@
     "refundHint": "Abate a subcategoria escolhida, como a parte de um amigo num jantar.",
     "confirmNext": "Confirmar e ir para o próximo",
     "skip": "Pular",
-    "decidedItems": "Já revisados"
+    "decidedItems": "Já revisados",
+    "launchExpense": "Lançar despesa",
+    "manualEmpty": "Nenhum lançamento manual ainda.",
+    "manualEveryDay": "Todo dia {day}",
+    "archivedCategories": "Arquivadas ({count})",
+    "restoreCategory": "Reativar",
+    "restoreParentFirst": "Reative primeiro a categoria principal."
   }
 }

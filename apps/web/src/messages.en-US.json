@@ -413,5 +413,11 @@
   "refundHint": "Reduces the subcategory you choose, like a friend share of a dinner.",
   "confirmNext": "Confirm and go to the next",
   "skip": "Skip",
-  "decidedItems": "Already reviewed"
+  "decidedItems": "Already reviewed",
+  "launchExpense": "Add expense",
+  "manualEmpty": "No manual entries yet.",
+  "manualEveryDay": "Day {day} of each month",
+  "archivedCategories": "Archived ({count})",
+  "restoreCategory": "Restore",
+  "restoreParentFirst": "Restore its parent category first."
 }
