@@ -254,7 +254,8 @@ function App() {
   }
 
   useEffect(() => {
-    if (!DATA_VIEWS.includes(view)) return;
+    // Categories shows the month's spending beside each category.
+    if (!DATA_VIEWS.includes(view) && view !== "categories") return;
     const request = new AbortController();
     const query = new URLSearchParams();
     if (item) query.set("item", item);
@@ -376,6 +377,23 @@ function App() {
   }
 
   const history = data?.history ?? [];
+  // Spending of the selected month by category and "category/subcategory".
+  const spendingCurrency = history.some((row) => row.currency === "BRL")
+    ? "BRL"
+    : (history[0]?.currency ?? "BRL");
+  const categorySpending = new Map<string, number>();
+  for (const row of history) {
+    if (row.month !== data?.month || row.currency !== spendingCurrency)
+      continue;
+    for (const key of [
+      row.category,
+      ...(row.subcategory ? [`${row.category}/${row.subcategory}`] : []),
+    ])
+      categorySpending.set(
+        key,
+        (categorySpending.get(key) ?? 0) + Number(row.total),
+      );
+  }
   const investments = data?.investments ?? [];
   const invested = data?.invested ?? [];
   const combined = data?.selected?.id === "all";
@@ -755,7 +773,14 @@ function App() {
             </select>
           </label>
         </Dialog>
-        {view === "categories" && <CategoriesView locale={locale} />}
+        {view === "categories" && (
+          <CategoriesView
+            locale={locale}
+            spending={categorySpending}
+            month={data?.month ?? ""}
+            currency={spendingCurrency}
+          />
+        )}
         <Toast
           message={
             notice

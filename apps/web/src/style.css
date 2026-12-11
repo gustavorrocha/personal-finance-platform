@@ -720,6 +720,12 @@ th {
   color: var(--muted);
   font-size: 0.8rem;
 }
+/* Row headers name the row: body size and ink, not the column-label style. */
+tbody th,
+tfoot th {
+  color: var(--ink);
+  font-size: inherit;
+}
 thead th {
   background: var(--table-head);
   border-bottom-color: var(--rule);
@@ -789,11 +795,6 @@ th:nth-child(3) {
   gap: 0.5rem;
 }
 
-.category-group {
-  border-top: 1px solid var(--line);
-  padding: 0.75rem 0;
-}
-
 .category-row {
   display: flex;
   flex-wrap: wrap;
@@ -805,10 +806,6 @@ th:nth-child(3) {
 .category-row input:not([type="hidden"]) {
   min-width: 12rem;
   flex: 1 1 12rem;
-}
-
-.category-children {
-  padding-left: 1.5rem;
 }
 
 .compare.child > span:first-child {
@@ -1779,7 +1776,7 @@ tr.disabled > :not(:last-child) {
   align-items: baseline;
   gap: 0.5rem;
 }
-.allocation .link {
+button.link {
   padding: 0;
   border: 0;
   background: none;
@@ -1919,7 +1916,7 @@ tr.disabled > :not(:last-child) {
   gap: 0.5rem;
   margin-inline-start: auto;
 }
-.allocation .primary {
+button.primary {
   background: var(--button);
   border-color: var(--button);
   color: var(--on-button);
@@ -2080,4 +2077,128 @@ details.more > section {
 .positions-table td:nth-child(3),
 .positions-table th:nth-child(3) {
   text-align: left;
+}
+
+/* Categories: the tree with this month's spending, the selected one edited beside it. */
+.categories-intro h1 {
+  font-weight: 650;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  color: var(--ink);
+}
+.categories-intro {
+  align-items: center;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.category-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 1fr);
+  gap: 3rem;
+  align-items: start;
+  margin-block: 1.75rem 2rem;
+}
+.category-tree {
+  width: 100%;
+}
+.category-tree thead th:last-child {
+  text-transform: capitalize;
+}
+.category-tree tbody th {
+  padding: 0;
+  font-weight: inherit;
+}
+.category-pick {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.category-top .category-pick {
+  font-weight: 600;
+}
+.category-child .category-pick {
+  padding-left: 2rem;
+  color: var(--muted);
+}
+.category-child td {
+  color: var(--muted);
+}
+.category-tree tr[aria-selected="true"] {
+  background: var(--tint);
+}
+.category-tree tbody tr:hover {
+  background: var(--table-head);
+}
+.category-editor {
+  position: sticky;
+  top: 1.5rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.category-editor h2 {
+  margin: 0;
+  font-size: 1.9rem;
+}
+.category-editor h3 {
+  margin: 0.75rem 0 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.15rem;
+}
+.category-editor .eyebrow {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.category-editor form {
+  display: grid;
+  gap: 0.9rem;
+}
+.category-editor label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.category-editor .actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.category-editor .category-children {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.category-editor .category-children li {
+  display: flex;
+  justify-content: space-between;
+}
+.category-editor .category-add {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+@media (max-width: 899px) {
+  .category-layout {
+    grid-template-columns: 1fr;
+  }
+  .category-editor {
+    position: static;
+  }
+}
+.category-tree {
+  font-size: 0.95rem;
+}
+.category-tree thead th {
+  font-family: var(--sans);
+}
+.category-editor input,
+.category-editor select {
+  font-weight: 400;
+  font-size: 0.95rem;
 }

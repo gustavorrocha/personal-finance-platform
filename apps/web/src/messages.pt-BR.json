@@ -383,7 +383,9 @@
     "investedLess": "3aa00c4ab85804f7669ca78dd81d107c1a8361ab6f808528336b5f5dc5a2fb5e",
     "monthReturn": "e525d8a6729da55acd6c1bd18ab2f7b42b745bf6db51f22cc4dd990e7820a23b",
     "monthCdi": "bbd2ed4b063e266aba205f3a595b921c18bdf34db0c2e2e34771dd032b517596",
-    "investmentDetails": "8b8af07a13f4f5c6450fd966b2f8d55f20f6dd06c185dd0bbfbe9e8fa73fb8aa"
+    "investmentDetails": "8b8af07a13f4f5c6450fd966b2f8d55f20f6dd06c185dd0bbfbe9e8fa73fb8aa",
+    "editCategory": "464c4ffd019e1e9691dcf0537c797353ef2b1c1d4833d3d463e5b74ae4547344",
+    "editCategoryTitle": "21610dd6f1db38ba1d55be436d5531e79df529e673e072d90481e5bab89bb7b6"
   },
   "messages": {
     "brand": "Finanças Pessoais",
@@ -769,6 +771,8 @@
     "investedLess": "{amount} a menos que em {month}",
     "monthReturn": "Rendimento em {month}",
     "monthCdi": "CDI do mês: {percent}",
-    "investmentDetails": "Detalhes: histórico por classe, rentabilidade por posição e aportes por mês"
+    "investmentDetails": "Detalhes: histórico por classe, rentabilidade por posição e aportes por mês",
+    "editCategory": "Editar",
+    "editCategoryTitle": "Editar categoria"
   }
 }
