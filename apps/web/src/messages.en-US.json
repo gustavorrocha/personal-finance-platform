@@ -365,5 +365,12 @@
   "allocationRemaining": "{points} points left to reach 100%",
   "allocationExcess": "{points} points over 100%",
   "allocationUnsaved": "Unsaved changes",
-  "allocationDiscard": "Discard"
+  "allocationDiscard": "Discard",
+  "menu": "Menu",
+  "theme": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "connections": "Connections",
+  "allShort": "All",
+  "syncAction": "Update"
 }

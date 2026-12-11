@@ -366,7 +366,14 @@
     "allocationRemaining": "8d2e4ee7287fe6e70b3c336b1b60745f99686c42962c18fd8839fa00c427f73f",
     "allocationExcess": "f9aa9afd263378fcadefc3c81cd924753e865ac18c775476958bbd6f4b60649a",
     "allocationUnsaved": "a710c2b90913b5375ca6ac865341e49dd6daa42f6d95182e6ed1a7b1b650ff4c",
-    "allocationDiscard": "eb1a70e39274bb762b5d7c1adb5debeea2b05e12af28207f21a375b596853273"
+    "allocationDiscard": "eb1a70e39274bb762b5d7c1adb5debeea2b05e12af28207f21a375b596853273",
+    "menu": "99af6606ff9d6cd5154d4d4e9c21e325086d3e904677cdb41d363c8a3480f862",
+    "theme": "efb52e7172b77731d996ff4f51cd7b3dcfd55fc6f07392994619418d58d170dd",
+    "themeLight": "dbcd5e7bb7a0f538810de44c3efbd813037ee3fa358747bb71fa58e157af45f7",
+    "themeDark": "60acc53f13a5d1bf115878c4a785e9a43e8286c4139a8402a6ac7d23966f9153",
+    "connections": "dc273117482b4429ada500ecd2e0c75532454194892cb901ca64cc7df369fdf6",
+    "allShort": "a52ace420f2175d08b1577a1bea5445e36801229c074ef9ed6c55a73401fd9c2",
+    "syncAction": "c1c1009d3f37ec058070a62e22caf9ac9dae2169d452487c5c271a8bcf57a291"
   },
   "messages": {
     "brand": "Finanças Pessoais",
@@ -735,6 +742,13 @@
     "allocationRemaining": "Faltam {points} pontos para 100%",
     "allocationExcess": "Passou {points} pontos de 100%",
     "allocationUnsaved": "Alterações não salvas",
-    "allocationDiscard": "Descartar"
+    "allocationDiscard": "Descartar",
+    "menu": "Menu",
+    "theme": "Tema",
+    "themeLight": "Claro",
+    "themeDark": "Escuro",
+    "connections": "Conexões",
+    "allShort": "Todas",
+    "syncAction": "Atualizar"
   }
 }

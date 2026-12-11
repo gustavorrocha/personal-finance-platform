@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { messages, type Locale } from "./locale";
+import { Icon } from "./ui";
 
 type Job = null | {
   id: string;
@@ -121,18 +122,22 @@ export function SyncControl({
   const imported = status.import;
   return (
     <details className="sync-control">
-      <summary>
-        <span
-          className={`sync-dot ${anyBusy ? "busy" : problem || !status.agent ? "warn" : "ok"}`}
-          aria-hidden="true"
-        />
-        {busy
-          ? state === "queued"
-            ? copy.syncQueued
-            : copy.syncRunning
-          : latest
-            ? copy.syncedAgo.replace("{time}", ago(latest, locale))
-            : copy.neverSynced}
+      <summary
+        className={anyBusy ? "busy" : problem || !status.agent ? "warn" : "ok"}
+      >
+        <Icon name="sync" />
+        {busy ? (
+          state === "queued" ? (
+            copy.syncQueued
+          ) : (
+            copy.syncRunning
+          )
+        ) : (
+          <>
+            <span>{copy.syncAction}</span>
+            <small>{latest ? ago(latest, locale) : copy.neverSynced}</small>
+          </>
+        )}
       </summary>
       <div className="sync-panel" role="status">
         <strong>{copy.syncTitle}</strong>
