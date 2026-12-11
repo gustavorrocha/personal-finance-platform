@@ -50,9 +50,15 @@ export function monthTotals(rows: InvestedPoint[], currency: string) {
 export function InvestedArea({
   rows,
   locale,
+  selected,
+  onSelect,
 }: {
   rows: InvestedPoint[];
   locale: Locale;
+  /** The month in view, marked on the chart; the latest one by default. */
+  selected?: string;
+  /** Clicking the chart shows the month under the pointer. */
+  onSelect?: (month: string) => void;
 }) {
   const copy = messages[locale];
   const [plot, width] = useWidth(520);
@@ -73,6 +79,9 @@ export function InvestedArea({
       .join("");
     const base = y(0);
     const every = width < 420 ? 2 : 1;
+    const found = points.findIndex((p) => p.month === selected);
+    const chosen = found < 0 ? points.length - 1 : found;
+    const step = (width - PAD.left - PAD.right) / (points.length - 1);
     const first = points[0];
     const last = points.at(-1)!;
     return (
@@ -81,6 +90,10 @@ export function InvestedArea({
           viewBox={`0 0 ${width} ${HEIGHT}`}
           role="img"
           aria-label={`${copy.investedEvolution}: ${monthName(first.month, locale, true)} ${money(first.total)}, ${monthName(last.month, locale, true)} ${money(last.total)}`}
+          className={onSelect ? "selectable" : undefined}
+          onClick={() => {
+            if (onSelect && hover !== undefined) onSelect(points[hover].month);
+          }}
           onMouseLeave={() => setHover(undefined)}
           onMouseMove={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
@@ -107,18 +120,26 @@ export function InvestedArea({
               </text>
             </g>
           ))}
+          <rect
+            className="selected-band"
+            x={Math.max(PAD.left, x(chosen) - step / 2)}
+            width={
+              Math.min(width - PAD.right, x(chosen) + step / 2) -
+              Math.max(PAD.left, x(chosen) - step / 2)
+            }
+            y={PAD.top}
+            height={HEIGHT - PAD.top - PAD.bottom}
+          />
           <path
             className="area"
             d={`${line}L${x(points.length - 1)},${base}L${x(0)},${base}Z`}
           />
           <path className="line total" d={line} />
           {points.map((p, index) =>
-            index % every === 0 || index === points.length - 1 ? (
+            index % every === 0 || index === chosen ? (
               <text
                 key={p.month}
-                className={
-                  index === points.length - 1 ? "axis current" : "axis"
-                }
+                className={index === chosen ? "axis current" : "axis"}
                 x={x(index)}
                 y={HEIGHT - 6}
               >
@@ -128,8 +149,8 @@ export function InvestedArea({
           )}
           <circle
             className="dot total"
-            cx={x(hover ?? points.length - 1)}
-            cy={y(points[hover ?? points.length - 1].total)}
+            cx={x(hover ?? chosen)}
+            cy={y(points[hover ?? chosen].total)}
             r={4}
           />
         </svg>
@@ -190,11 +211,17 @@ export function MonthlyReturns({
   data,
   locale,
   line,
+  selected,
+  onSelect,
 }: {
   data: InvestmentReturnsData;
   locale: Locale;
   /** One class instead of the whole portfolio. */
   line?: { key: string; name: string; swatch: string };
+  /** The month in view, marked on the chart; the latest one by default. */
+  selected?: string;
+  /** Clicking a bar shows that month. */
+  onSelect?: (month: string) => void;
 }) {
   const copy = messages[locale];
   const [plot, width] = useWidth(520);
@@ -239,6 +266,8 @@ export function MonthlyReturns({
     })
     .join("");
   const every = width < 420 ? 2 : 1;
+  const found = portfolio.findIndex((row) => row.month === selected);
+  const chosen = found < 0 ? portfolio.length - 1 : found;
   return (
     <>
       <ul className="legend">
@@ -261,6 +290,11 @@ export function MonthlyReturns({
                 `${monthName(row.month, locale, true)}: ${label} ${percent(row.value)}, ${copy.returnsCdi} ${percent(cdi.get(row.month))}`,
             )
             .join("; ")}
+          className={onSelect ? "selectable" : undefined}
+          onClick={() => {
+            if (onSelect && hover !== undefined)
+              onSelect(portfolio[hover].month);
+          }}
           onMouseLeave={() => setHover(undefined)}
           onMouseMove={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
@@ -282,6 +316,13 @@ export function MonthlyReturns({
               </text>
             </g>
           ))}
+          <rect
+            className="selected-band"
+            x={cx(chosen) - slot / 2}
+            width={slot}
+            y={PAD.top}
+            height={HEIGHT - PAD.top - PAD.bottom}
+          />
           {portfolio.map((row, index) =>
             row.value === null ? null : (
               <rect
@@ -297,12 +338,10 @@ export function MonthlyReturns({
           )}
           <path className="line cdi" d={cdiLine} />
           {portfolio.map((row, index) =>
-            index % every === 0 || index === portfolio.length - 1 ? (
+            index % every === 0 || index === chosen ? (
               <text
                 key={row.month}
-                className={
-                  index === portfolio.length - 1 ? "axis current" : "axis"
-                }
+                className={index === chosen ? "axis current" : "axis"}
                 x={cx(index)}
                 y={HEIGHT - 6}
               >
@@ -342,6 +381,23 @@ export type ClassChoice = {
 };
 
 /** How the money invested at the month's end splits across classes. */
+/** Each class's colour, as in the class bar: classes by name, unclassified last,
+ * and past the sixth the shared "other" colour. */
+export function classSwatches(rows: InvestedPoint[]) {
+  const names = new Map(rows.map((row) => [row.key, row.name]));
+  const ranked = [...names.keys()].sort(
+    (a, b) =>
+      Number(!a) - Number(!b) ||
+      (names.get(a) ?? "").localeCompare(names.get(b) ?? ""),
+  );
+  return new Map(
+    ranked.map((key, index) => [
+      key,
+      `series-${Math.min(index, SERIES - 1) + 1}`,
+    ]),
+  );
+}
+
 export function ClassMix({
   rows,
   month,
@@ -398,12 +454,24 @@ export function ClassMix({
     if (!items.length || sum <= 0) return null;
     return (
       <div className="class-mix" key={currency}>
-        <div className="spend-bar" aria-hidden="true">
+        <div className="spend-bar class-bar" aria-hidden="true">
           {items.map(([index, slot]) => (
             <i
               key={index}
               className={`swatch series-${index + 1}`}
               style={{ flexGrow: Math.max(0, slot.total) }}
+              title={`${slot.name}: ${formatMoney(String(slot.total), currency, locale)} (${percent.format(slot.total / sum)})`}
+              onClick={
+                onSelect && slot.keys.size === 1
+                  ? () =>
+                      onSelect({
+                        key: [...slot.keys][0],
+                        name: slot.name,
+                        swatch: `series-${index + 1}`,
+                        currency,
+                      })
+                  : undefined
+              }
             />
           ))}
         </div>

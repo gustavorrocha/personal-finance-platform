@@ -1,3 +1,4 @@
+import { categorySwatch, type CategoryNode } from "./categories";
 import { formatMoney, messages, type Locale } from "./locale";
 import {
   categoryComparison,
@@ -5,6 +6,8 @@ import {
   currencies,
   monthlyTotals,
   previousMonth,
+  throughDay,
+  type DailyRow,
   type HistoryRow,
 } from "./spending-history";
 
@@ -30,17 +33,28 @@ function percent(ratio: number | null, locale: Locale) {
 /** The month's spending and how it compares with the month before. */
 export function SpendingTotal({
   rows,
+  daily,
+  today,
   month,
   locale,
 }: {
   rows: HistoryRow[];
+  daily: DailyRow[];
+  today: string;
   month: string;
   locale: Locale;
 }) {
   const copy = messages[locale];
   return currencies(rows).map((currency) => {
     const [previous, current] = monthlyTotals(rows, currency, month, 2);
-    const ratio = change(current.total, previous.total);
+    // A month under way compares with the previous one up to the same day.
+    const sameDay =
+      today.slice(0, 7) === month
+        ? throughDay(daily, currency, month, Number(today.slice(8)))
+        : undefined;
+    const ratio = sameDay
+      ? change(sameDay.current, sameDay.previous)
+      : change(current.total, previous.total);
     return (
       <div className="spending-total" key={currency}>
         <span>
@@ -51,7 +65,14 @@ export function SpendingTotal({
         <small>
           {ratio === null
             ? copy.noPreviousSpending
-            : (ratio > 0 ? copy.spentAbove : copy.spentBelow)
+            : (sameDay
+                ? ratio > 0
+                  ? copy.spentAboveSameDay
+                  : copy.spentBelowSameDay
+                : ratio > 0
+                  ? copy.spentAbove
+                  : copy.spentBelow
+              )
                 .replace(
                   "{percent}",
                   new Intl.NumberFormat(locale, {
@@ -72,6 +93,7 @@ export function CategoryFilter({
   rows,
   month,
   filter,
+  categories,
   locale,
   disabled,
   onSelect,
@@ -79,6 +101,7 @@ export function CategoryFilter({
   rows: HistoryRow[];
   month: string;
   filter: Filter | undefined;
+  categories: CategoryNode[];
   locale: Locale;
   disabled: boolean;
   onSelect: (filter: Filter | undefined) => void;
@@ -98,6 +121,7 @@ export function CategoryFilter({
       chosen: boolean,
       next: Filter | undefined,
       child = false,
+      swatch?: string,
     ) => {
       const ratio = previous === null ? null : change(current, previous);
       return (
@@ -108,7 +132,12 @@ export function CategoryFilter({
             disabled={disabled}
             onClick={() => onSelect(next)}
           >
-            <span className="name">{label}</span>
+            <span className="name">
+              {swatch && (
+                <i className={`swatch ${swatch}`} aria-hidden="true" />
+              )}
+              {label}
+            </span>
             <span className="numeric">{money(current)}</span>
             <small
               className={
@@ -134,6 +163,8 @@ export function CategoryFilter({
               entry.previous,
               chosen && filter?.subcategory === undefined,
               { category: entry.category },
+              false,
+              categorySwatch(categories, entry.category),
             ),
             ...(chosen
               ? entry.subcategories.map((sub) =>

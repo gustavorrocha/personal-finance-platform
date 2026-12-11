@@ -32,7 +32,15 @@ import { ManualExpenses } from "./manual-expenses";
 import { SavingsBoxSuggestions } from "./savings-suggestions";
 import { SyncControl } from "./sync-control";
 import { AllocationPlanner } from "./allocation-view";
-import { Choice, Dialog, Icon, Menu, Toast, Help, revealOnPhone } from "./ui";
+import {
+  Choice,
+  Dialog,
+  Icon,
+  Menu,
+  MonthPicker,
+  Toast,
+  revealOnPhone,
+} from "./ui";
 import {
   previousMonth,
   type HistoryRow,
@@ -69,7 +77,6 @@ import {
   formatMoney,
   LANGUAGE_KEY,
   messages,
-  monthChoices,
   readLanguagePreference,
   type LanguagePreference,
 } from "./locale";
@@ -131,11 +138,6 @@ type Spending = {
   receipts?: (Review & { category?: string })[];
   categories: CategoryNode[];
 };
-
-const years = Array.from(
-  { length: 2148 - 1970 + 1 },
-  (_, index) => 2148 - index,
-);
 
 const VIEWS = [
   "overview",
@@ -776,7 +778,6 @@ function App() {
               <small>{chosenConnectionLabel}</small>
               <Icon name="chevron" />
             </button>
-            <small className="private">{copy.workspace}</small>
           </div>
         </div>
       </aside>
@@ -896,52 +897,25 @@ function App() {
                 >
                   <span aria-hidden="true">‹</span>
                 </button>
-                <label>
-                  <span className="visually-hidden">{copy.month}</span>
-                  <select
-                    value={activeMonth || ""}
-                    disabled={
-                      saving ||
-                      suggesting ||
-                      loading ||
-                      !data?.selected ||
-                      !activeYear
-                    }
-                    onChange={(event) => {
-                      setPage(1);
-                      setMonth(`${activeYear}-${event.target.value}`);
-                    }}
-                  >
-                    {!activeMonth && <option value="">—</option>}
-                    {monthChoices(locale).map(({ value, label }) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span className="visually-hidden">{copy.year}</span>
-                  <select
-                    value={activeYear}
-                    disabled={
-                      saving ||
-                      suggesting ||
-                      loading ||
-                      !data?.selected ||
-                      !activeMonth
-                    }
-                    onChange={(event) => {
-                      setPage(1);
-                      setMonth(`${event.target.value}-${activeMonth}`);
-                    }}
-                  >
-                    {!activeYear && <option value="">—</option>}
-                    {years.map((year) => (
-                      <option key={year}>{year}</option>
-                    ))}
-                  </select>
-                </label>
+                <MonthPicker
+                  value={
+                    activeYear && activeMonth
+                      ? `${activeYear}-${activeMonth}`
+                      : ""
+                  }
+                  max={today.slice(0, 7)}
+                  locale={locale}
+                  disabled={saving || suggesting || loading || !data?.selected}
+                  labels={{
+                    month: copy.month,
+                    previousYear: copy.previousYear,
+                    nextYear: copy.nextYear,
+                  }}
+                  onChange={(value) => {
+                    setPage(1);
+                    setMonth(value);
+                  }}
+                />
                 <button
                   type="button"
                   className="step"
@@ -989,6 +963,8 @@ function App() {
             <>
               <MonthOverview
                 rows={history}
+                daily={data.daily ?? []}
+                today={today}
                 month={data.month ?? ""}
                 locale={locale}
               >
@@ -1041,7 +1017,6 @@ function App() {
                 </section>
                 <section className="panel" aria-labelledby="cash-flow">
                   <h2 id="cash-flow">{copy.cashFlowTitle}</h2>
-                  <Help label={copy.howItWorks}>{copy.cashFlowHelp}</Help>
                   <CashFlow
                     history={history}
                     investments={investments}
@@ -1063,6 +1038,8 @@ function App() {
               <div className="spending-head">
                 <SpendingTotal
                   rows={history}
+                  daily={data.daily ?? []}
+                  today={today}
                   month={data.month ?? ""}
                   locale={locale}
                 />
@@ -1110,6 +1087,7 @@ function App() {
                     rows={history}
                     month={data.month ?? ""}
                     filter={filter}
+                    categories={data.categories}
                     locale={locale}
                     disabled={saving || suggesting}
                     onSelect={(next) => {
@@ -1357,11 +1335,11 @@ function App() {
               </div>
               <section className="panel" aria-labelledby="category-chart">
                 <h2 id="category-chart">{copy.categoryChart}</h2>
-                <Help label={copy.howItWorks}>{copy.categoryChartHelp}</Help>
                 <CategoryChart
                   rows={history}
                   month={data.month ?? ""}
                   end={data.chart_month ?? data.month ?? ""}
+                  categories={data.categories}
                   locale={locale}
                   disabled={saving || suggesting}
                   onSelect={(value) => {
@@ -1372,7 +1350,6 @@ function App() {
               </section>
               <section className="panel" aria-labelledby="upcoming">
                 <h2 id="upcoming">{copy.upcomingTitle}</h2>
-                <Help label={copy.howItWorks}>{copy.upcomingHelp}</Help>
                 <Commitments
                   rows={data.commitments ?? []}
                   installments={data.installments ?? []}
@@ -1384,7 +1361,6 @@ function App() {
               </section>
               <section className="panel" aria-labelledby="category-months">
                 <h2 id="category-months">{copy.categoryMonths}</h2>
-                <Help label={copy.howItWorks}>{copy.categoryMonthsHelp}</Help>
                 <CategoryMonthsTable
                   rows={history}
                   month={data.month ?? ""}
@@ -1589,11 +1565,6 @@ function App() {
                           {copy.skip}
                         </button>
                       </div>
-                      <Help label={copy.howItWorks}>
-                        {current.kind === "debit"
-                          ? copy.reviewHelp
-                          : copy.receiptsHelp}
-                      </Help>
                     </section>
                   )}
                 </div>
@@ -1649,6 +1620,11 @@ function App() {
                     <InvestedArea
                       rows={data.invested_history ?? []}
                       locale={locale}
+                      selected={data.month ?? undefined}
+                      onSelect={(value) => {
+                        setPage(1);
+                        setMonth(value);
+                      }}
                     />
                   </section>
                 )}
@@ -1661,6 +1637,11 @@ function App() {
                     <MonthlyReturns
                       data={data.invested_returns!}
                       locale={locale}
+                      selected={data.month ?? undefined}
+                      onSelect={(value) => {
+                        setPage(1);
+                        setMonth(value);
+                      }}
                     />
                   </section>
                 )}
@@ -1696,7 +1677,10 @@ function App() {
                     </Dialog>
                   </section>
                 )}
-                <AllocationPlanner locale={locale} />
+                <AllocationPlanner
+                  locale={locale}
+                  history={data.invested_history ?? []}
+                />
               </div>
               {data.month && (
                 <MonthlyInvestmentPositions

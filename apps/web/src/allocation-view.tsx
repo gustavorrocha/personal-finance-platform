@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { splitContribution } from "./allocation";
+import { classSwatches } from "./investments-summary";
+import type { InvestedPoint } from "./spending-overview";
 import { formatMoney, messages, type Locale } from "./locale";
-import { Dialog, Help } from "./ui";
+import { Dialog, Icon } from "./ui";
 
 type Allocation = {
   classes: { id: string; name: string; target: string }[];
@@ -15,7 +17,14 @@ const savedTargets = (data: Allocation) =>
   );
 
 /** Target share per investment class and how to split new cash to approach it. */
-export function AllocationPlanner({ locale }: { locale: Locale }) {
+export function AllocationPlanner({
+  locale,
+  history,
+}: {
+  locale: Locale;
+  /** Invested history, to colour each class as the class bar does. */
+  history: InvestedPoint[];
+}) {
   const copy = messages[locale];
   const [data, setData] = useState<Allocation>();
   const [targets, setTargets] = useState<Record<string, string>>({});
@@ -49,7 +58,15 @@ export function AllocationPlanner({ locale }: { locale: Locale }) {
     0,
     Number(data.cash.find((row) => row.currency === currency)?.total ?? 0),
   );
-  const amount = Math.max(0, Number(cash ?? bank) || 0);
+  // Typed the Brazilian way ("1.500,50") or with a dot for cents.
+  const amount = Math.max(
+    0,
+    Number(
+      (cash ?? "").includes(",")
+        ? (cash ?? "").replace(/\./g, "").replace(",", ".")
+        : (cash ?? ""),
+    ) || 0,
+  );
   const money = (value: number) => formatMoney(String(value), currency, locale);
   const held = (id: string) =>
     data.held
@@ -68,13 +85,15 @@ export function AllocationPlanner({ locale }: { locale: Locale }) {
   const dirty = data.classes.some(
     (row) => Number(row.target) !== percent(row.id),
   );
-  const split = valid
-    ? splitContribution(
-        rows.map((row) => row.held),
-        rows.map((row) => percent(row.id)),
-        amount,
-      )
-    : rows.map(() => 0);
+  // While the targets do not add up to 100% yet, preview with them scaled to it.
+  const split =
+    sum > 0
+      ? splitContribution(
+          rows.map((row) => row.held),
+          rows.map((row) => (percent(row.id) * 100) / sum),
+          amount,
+        )
+      : rows.map(() => 0);
   const now = rows.reduce((total, row) => total + row.held, 0);
   const after = now + amount;
   const shareNow = rows.map((row) => (now > 0 ? row.held / now : 0));
@@ -88,6 +107,9 @@ export function AllocationPlanner({ locale }: { locale: Locale }) {
         total + Math.abs(shares[index] - percent(row.id) / 100),
       0,
     ) / 2;
+  const swatches = classSwatches(
+    history.filter((row) => row.currency === currency),
+  );
   const receiving = split.filter((value) => value > 0).length;
   const pct = new Intl.NumberFormat(locale, {
     style: "percent",
@@ -150,7 +172,12 @@ export function AllocationPlanner({ locale }: { locale: Locale }) {
     <section className="panel allocation" aria-labelledby="allocation-planner">
       <div className="panel-head">
         <h2 id="allocation-planner">{copy.allocationTitle}</h2>
-        <button type="button" className="link" onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          className="action-link"
+          onClick={() => setEditing(true)}
+        >
+          <Icon name="edit" />
           {copy.allocationEdit}
         </button>
       </div>
@@ -167,7 +194,10 @@ export function AllocationPlanner({ locale }: { locale: Locale }) {
                 </span>
               </div>
               <div className="allocation-meter" aria-hidden="true">
-                <b style={{ width: fill(shareNow[index]) }} />
+                <b
+                  className={`swatch ${swatches.get(row.id) ?? "other"}`}
+                  style={{ width: fill(shareNow[index]) }}
+                />
                 {saved(row.id) > 0 && (
                   <i
                     className="allocation-tick"
@@ -190,8 +220,6 @@ export function AllocationPlanner({ locale }: { locale: Locale }) {
         onClose={() => setEditing(false)}
       >
         <div className="allocation-editor">
-          <Help label={copy.howItWorks}>{copy.allocationHelp}</Help>
-
           <div className="allocation-inputs">
             {currencies.length > 1 && (
               <label>
@@ -209,21 +237,26 @@ export function AllocationPlanner({ locale }: { locale: Locale }) {
             <label>
               {copy.allocationCash}
               <input
-                type="number"
-                min={0}
-                step={0.01}
                 inputMode="decimal"
-                value={cash ?? bank.toFixed(2)}
+                placeholder="0,00"
+                value={cash ?? ""}
                 onChange={(event) => setCash(event.target.value)}
               />
             </label>
             <p className="allocation-bank">
               {copy.allocationBank.replace("{amount}", money(bank))}
-              {cash !== undefined && Number(cash) !== bank && (
+              {bank > 0 && amount !== bank && (
                 <button
                   type="button"
                   className="link"
-                  onClick={() => setCash(undefined)}
+                  onClick={() =>
+                    setCash(
+                      new Intl.NumberFormat("pt-BR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }).format(bank),
+                    )
+                  }
                 >
                   {copy.allocationUseBank}
                 </button>
@@ -231,7 +264,7 @@ export function AllocationPlanner({ locale }: { locale: Locale }) {
             </p>
           </div>
 
-          {valid && (
+          {sum > 0 && (
             <div className="allocation-plan" aria-live="polite">
               <strong>
                 {amount === 0
@@ -281,21 +314,21 @@ export function AllocationPlanner({ locale }: { locale: Locale }) {
                         .replace("{now}", pct.format(shareNow[index]))
                         .replace(
                           "{after}",
-                          valid ? pct.format(shareAfter[index]) : "–",
+                          sum > 0 ? pct.format(shareAfter[index]) : "–",
                         )}
                     </small>
                   </div>
                   <div
                     className="allocation-bars"
                     role="img"
-                    aria-label={`${copy.allocationHeld} ${pct.format(shareNow[index])}, ${copy.allocationAfter} ${valid ? pct.format(shareAfter[index]) : "–"}, ${copy.allocationTarget} ${pct.format(target / 100)}`}
+                    aria-label={`${copy.allocationHeld} ${pct.format(shareNow[index])}, ${copy.allocationAfter} ${sum > 0 ? pct.format(shareAfter[index]) : "–"}, ${copy.allocationTarget} ${pct.format(target / 100)}`}
                   >
                     <span>
                       <b style={{ width: fill(shareNow[index]) }} />
                     </span>
                     <span className="after">
                       <b
-                        style={{ width: fill(valid ? shareAfter[index] : 0) }}
+                        style={{ width: fill(sum > 0 ? shareAfter[index] : 0) }}
                       />
                     </span>
                     {row.id && target > 0 && (

@@ -177,13 +177,9 @@ body {
 .sidebar-item span {
   flex: 1;
 }
-.sidebar-item small,
-.private {
+.sidebar-item small {
   color: var(--muted);
   font-size: 0.8rem;
-}
-.private {
-  padding-inline: 0.75rem;
 }
 .icon {
   flex: none;
@@ -285,30 +281,6 @@ h2 {
   align-items: center;
   gap: 0.15rem;
   margin-inline-start: -0.5rem;
-}
-.period label {
-  display: block;
-}
-.period select {
-  appearance: none;
-  field-sizing: content;
-  padding: 0 0.3rem;
-  border: 0;
-  border-radius: 0.35rem;
-  background: none;
-  font-size: clamp(1.9rem, 4.8vw, 3rem);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  text-transform: capitalize;
-  cursor: pointer;
-}
-.period select:hover:not(:disabled) {
-  background: var(--tint);
-}
-.period select:disabled {
-  opacity: 1;
-  cursor: default;
 }
 .step {
   display: grid;
@@ -1261,18 +1233,7 @@ tr.returns-benchmark th,
 tr.returns-benchmark td {
   color: var(--muted);
 }
-.help {
-  margin: -0.4rem 0 1rem;
-  font-size: 0.825rem;
-}
-.help summary {
-  width: fit-content;
-  color: var(--muted);
-}
-.help p {
-  max-width: 70ch;
-  margin: 0.4rem 0 0;
-}
+
 .swatch.spent {
   background: var(--spent);
 }
@@ -2264,7 +2225,8 @@ details.more > section {
 }
 .account-name strong {
   overflow: hidden;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2503,8 +2465,7 @@ details.more > section {
 .spending-head .legend {
   margin-bottom: 0.5rem;
 }
-.spending-head .chart details,
-.spending-head .help {
+.spending-head .chart details {
   display: inline-block;
   margin-top: 0.6rem;
   margin-right: 1.5rem;
@@ -2775,4 +2736,210 @@ details.more > section {
 }
 .class-returns th[scope="row"] {
   white-space: nowrap;
+}
+
+/* Month pace: the month under way is the one thick solid line; the previous month
+   is a thin blue dash, the averages thin grey dots and long dashes. Each legend
+   swatch draws its line's own pattern. */
+.plot .line.current {
+  stroke-width: 3.5;
+}
+.plot .dot.current {
+  r: 5;
+}
+.plot .line.previous {
+  stroke: var(--s3);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.plot .line.usual {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 4;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+.plot .line.year {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 10 5;
+  opacity: 0.6;
+}
+.swatch.line-current,
+.swatch.line-previous,
+.swatch.line-usual,
+.swatch.line-year {
+  min-height: 0;
+  width: 1.4rem;
+  border: 0;
+  border-radius: 0;
+}
+.swatch.line-current {
+  height: 4px;
+  background: var(--link);
+}
+.swatch.line-previous {
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--s3) 0 5px,
+    transparent 5px 9px
+  );
+}
+.swatch.line-usual {
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--muted) 0 2px,
+    transparent 2px 5px
+  );
+}
+.swatch.line-year {
+  height: 2px;
+  opacity: 0.6;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--muted) 0 10px,
+    transparent 10px 14px
+  );
+}
+
+/* Month in view: a title that opens a year of months. */
+.month-picker {
+  position: relative;
+}
+.month-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--ink);
+  font-size: clamp(1.9rem, 4.8vw, 3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-transform: capitalize;
+}
+.month-title:hover:not(:disabled) {
+  background: var(--tint);
+}
+.month-title:disabled {
+  border-style: none;
+  color: var(--ink);
+  cursor: default;
+}
+.month-title .caret {
+  font-size: 0.45em;
+  color: var(--muted);
+}
+.month-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 20;
+  width: 18rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+.month-popover-year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-family: var(--figures);
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+.month-grid button {
+  padding: 0.5rem 0;
+  border-color: transparent;
+  background: none;
+  text-transform: capitalize;
+}
+.month-grid button:hover:not(:disabled) {
+  background: var(--tint);
+}
+.month-grid button[aria-pressed="true"] {
+  border-color: var(--link);
+  background: var(--tint);
+  font-weight: 650;
+}
+.month-grid button:disabled {
+  border-color: transparent;
+}
+
+/* Charts that pick a month on click; class bar segments open their class. */
+.plot svg.selectable {
+  cursor: pointer;
+}
+.class-bar i[title] {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.class-bar:hover i {
+  opacity: 0.55;
+}
+.class-bar i:hover {
+  opacity: 1;
+}
+
+/* A quiet pill for secondary actions: go to a tab, open an editor. */
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin-top: 0.5rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.action-link:hover {
+  border-color: var(--link);
+  background: var(--tint);
+  color: var(--link);
+}
+.action-link .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.panel-head .action-link {
+  margin-top: 0;
+}
+
+/* The month in view, behind the marks, as in the other month charts. */
+.plot .selected-band {
+  fill: var(--tint);
+}
+
+/* Each category wears its colour beside its name. */
+.category-filter .name .swatch {
+  margin-right: 0.5rem;
+  vertical-align: -0.05em;
+}
+.category-filter .child .name {
+  padding-left: 1.25rem;
+}
+.category-pick .swatch {
+  margin-right: 0.5rem;
+}
+.allocation-meter b.swatch {
+  min-width: 0;
+  min-height: 0;
+  border-radius: 3px;
 }

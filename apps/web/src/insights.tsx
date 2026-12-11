@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useWidth } from "./ui";
+import { Icon, useWidth } from "./ui";
 import type { InvestmentReturnsData } from "./investment-returns";
 import { formatMoney, messages, type Locale } from "./locale";
 import {
@@ -7,6 +7,7 @@ import {
   monthlyInvestments,
   monthlyTotals,
   cumulative,
+  previousMonth,
   usualPace,
   type DailyRow,
   type HistoryRow,
@@ -66,6 +67,15 @@ export function MonthPace({
       {shown.map((currency) => {
         const current = cumulative(rows, currency, month);
         const { months, average } = usualPace(rows, currency, month);
+        // The previous month, cut to this month's days, and a longer average.
+        const before = previousMonth(month);
+        const lastMonth = rows.some(
+          (row) => row.currency === currency && row.day.startsWith(before),
+        )
+          ? cumulative(rows, currency, before).slice(0, current.length)
+          : [];
+        const year = usualPace(rows, currency, month, 12);
+        const yearly = year.months > months ? year.average : [];
         const last =
           today.slice(0, 7) === month
             ? Number(today.slice(8))
@@ -75,7 +85,13 @@ export function MonthPace({
         const reached = current.slice(0, last);
         const money = (value: number) =>
           formatMoney(String(value), currency, locale);
-        const max = Math.max(1, ...reached, ...average);
+        const max = Math.max(
+          1,
+          ...reached,
+          ...average,
+          ...lastMonth,
+          ...yearly,
+        );
         const ticks = niceTicks(max);
         const top = ticks.at(-1)!;
         const x = (day: number) =>
@@ -89,18 +105,37 @@ export function MonthPace({
             .map((value, day) => `${day ? "L" : "M"}${x(day)},${y(value)}`)
             .join("");
         const now = reached.at(-1) ?? 0;
-        const usual = average[Math.max(0, last - 1)] ?? 0;
-        const ratio = usual > 0 ? now / usual - 1 : null;
+        // Like the month total above: against the previous month on the same day,
+        // or the usual pace when there is no previous month.
+        const previous = lastMonth.length
+          ? lastMonth[Math.min(last, lastMonth.length) - 1]
+          : (average[Math.max(0, last - 1)] ?? 0);
+        const ratio = previous > 0 ? now / previous - 1 : null;
+        // Short legend names: the month alone, capitalised.
+        const monthName = (value: string) =>
+          new Intl.DateTimeFormat(locale, {
+            month: "long",
+            timeZone: "UTC",
+          }).format(new Date(`${value}-01T00:00:00Z`));
+        const shortMonth = (value: string) =>
+          monthName(value).charAt(0).toLocaleUpperCase(locale) +
+          monthName(value).slice(1);
+        const averageName = (count: number) =>
+          copy.paceAverage.replace("{months}", String(count));
         const day = hover ?? Math.max(0, last - 1);
         return (
           <div className="chart" key={currency}>
             {shown.length > 1 && <h3>{currency}</h3>}
-            {last > 0 && months > 0 && (
+            {last > 0 && (lastMonth.length > 0 || months > 0) && (
               <p className="headline">
-                {copy.paceHeadline
+                {(lastMonth.length
+                  ? copy.paceHeadlineMonth
+                      .replace("{previous}", money(previous))
+                      .replace("{month}", monthName(before))
+                  : copy.paceHeadline.replace("{usual}", money(previous))
+                )
                   .replace("{day}", String(last))
-                  .replace("{spent}", money(now))
-                  .replace("{usual}", money(usual))}{" "}
+                  .replace("{spent}", money(now))}{" "}
                 {ratio !== null && (
                   <strong className={ratio > 0 ? "over" : "under"}>
                     {percent.format(ratio)}
@@ -111,12 +146,24 @@ export function MonthPace({
             <ul className="legend">
               <li>
                 <i className="swatch line-current" aria-hidden="true" />
-                {monthLabel(month, locale, true)}
+                {shortMonth(month)}
               </li>
+              {lastMonth.length > 0 && (
+                <li>
+                  <i className="swatch line-previous" aria-hidden="true" />
+                  {shortMonth(before)}
+                </li>
+              )}
               <li>
                 <i className="swatch line-usual" aria-hidden="true" />
-                {copy.paceUsual.replace("{months}", String(months))}
+                {averageName(months)}
               </li>
+              {yearly.length > 0 && (
+                <li>
+                  <i className="swatch line-year" aria-hidden="true" />
+                  {averageName(year.months)}
+                </li>
+              )}
             </ul>
             <div className="plot" ref={plot}>
               <svg
@@ -160,6 +207,12 @@ export function MonthPace({
                     {value}
                   </text>
                 ))}
+                {yearly.length > 0 && (
+                  <path className="line year" d={path(yearly)} />
+                )}
+                {lastMonth.length > 0 && (
+                  <path className="line previous" d={path(lastMonth)} />
+                )}
                 {months > 0 && (
                   <path className="line usual" d={path(average)} />
                 )}
@@ -203,9 +256,19 @@ export function MonthPace({
                       {monthLabel(month, locale)}: {money(reached[hover])}
                     </span>
                   )}
+                  {hover < lastMonth.length && (
+                    <span>
+                      {monthLabel(before, locale)}: {money(lastMonth[hover])}
+                    </span>
+                  )}
                   {months > 0 && (
                     <span>
-                      {copy.paceUsualShort}: {money(average[hover])}
+                      {averageName(months)}: {money(average[hover])}
+                    </span>
+                  )}
+                  {yearly.length > 0 && (
+                    <span>
+                      {averageName(year.months)}: {money(yearly[hover])}
                     </span>
                   )}
                 </div>
@@ -370,7 +433,12 @@ export function ReturnsTile({
           )}
         </small>
       )}
-      {link && <a href="#investments">{copy.seeInvestments}</a>}
+      {link && (
+        <a className="action-link" href="#investments">
+          {copy.seeInvestments}
+          <Icon name="chevron" />
+        </a>
+      )}
     </div>
   );
 }

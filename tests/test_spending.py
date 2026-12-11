@@ -563,6 +563,21 @@ def test_dashboard_excludes_nonexpenses_and_rules_survive_replay(isolated_wareho
             assert Decimal(net["total"]) == Decimal(expected)
             assert report["reviews"][0]["decision"] == ("" if decision == "reset" else decision)
 
+        # A purchase decided while it needed review, then undone after the provider gave it
+        # a category, returns to the queue and stops counting until decided again.
+        bought = next(row for row in report["expenses"] if row["merchant"] == "Corner Bookshop")
+        for decision in ("include", "reset"):
+            silver.execute(
+                "INSERT INTO core.spending_reviews (item_key, transaction_key, decision) "
+                "VALUES ({item:UUID}, {transaction:UUID}, {decision:String})",
+                item=page["selected"]["id"],
+                transaction=bought["id"],
+                decision=decision,
+            )
+        undone = client.get("/api/spending").json()
+        assert any(row["id"] == bought["id"] and not row["decision"] for row in undone["reviews"])
+        assert bought["id"] not in {row["id"] for row in undone["expenses"]}
+
 
 def test_investment_details_and_movement_costs_reach_silver():
     from datetime import UTC, datetime

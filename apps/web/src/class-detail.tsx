@@ -159,6 +159,7 @@ export function ClassDetail({
             <MonthlyReturns
               data={brl}
               locale={locale}
+              selected={month}
               line={{
                 key: choice.key,
                 name: choice.name,
@@ -184,6 +185,7 @@ export function ClassDetail({
         <InvestedArea
           rows={own.filter((row) => row.key === choice.key)}
           locale={locale}
+          selected={month}
         />
       </section>
 

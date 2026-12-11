@@ -20,6 +20,7 @@ const ICONS = {
   moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
   plug: <path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5" />,
   chevron: <path d="m9 6 6 6-6 6" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16v4zm10-14 4 4" />,
 };
 
 /** Line icon that takes the text colour; decorative, so screen readers skip it. */
@@ -213,25 +214,6 @@ export function Toast({
   );
 }
 
-/** Explanation that stays collapsed behind an ⓘ until asked for. */
-export function Help({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <details className="help">
-      <summary>
-        <span aria-hidden="true">ⓘ </span>
-        {label}
-      </summary>
-      <p>{children}</p>
-    </details>
-  );
-}
-
 /** Rendered width of an element, so an SVG can draw in real pixels and its
  * text stays at its CSS size instead of scaling with the container. */
 export function useWidth(fallback: number) {
@@ -253,5 +235,114 @@ export function revealOnPhone(id: string) {
   if (!matchMedia("(max-width: 899px)").matches) return;
   requestAnimationFrame(() =>
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }),
+  );
+}
+
+/** The month in view as a title; it opens a year with its twelve months to pick
+ * from. Months after `max` (the current one) have no data yet. */
+export function MonthPicker({
+  value,
+  max,
+  locale,
+  disabled,
+  labels,
+  onChange,
+}: {
+  value: string;
+  max: string;
+  locale: string;
+  disabled: boolean;
+  labels: { month: string; previousYear: string; nextYear: string };
+  onChange: (month: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [year, setYear] = useState(Number(value.slice(0, 4)));
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === "Escape"
+          : !box.current?.contains(event.target as Node)
+      )
+        setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const name = (month: number, form: "long" | "short") =>
+    new Intl.DateTimeFormat(locale, { month: form, timeZone: "UTC" }).format(
+      new Date(Date.UTC(2026, month, 1)),
+    );
+  const title = value
+    ? `${name(Number(value.slice(5)) - 1, "long")} ${value.slice(0, 4)}`
+    : "—";
+  return (
+    <div className="month-picker" ref={box}>
+      <button
+        type="button"
+        className="month-title"
+        aria-label={`${labels.month}: ${title}`}
+        aria-expanded={open}
+        disabled={disabled || !value}
+        onClick={() => {
+          setYear(Number(value.slice(0, 4)));
+          setOpen(!open);
+        }}
+      >
+        {title}
+        <span className="caret" aria-hidden="true">
+          ▾
+        </span>
+      </button>
+      {open && (
+        <div className="month-popover" role="group" aria-label={labels.month}>
+          <div className="month-popover-year">
+            <button
+              type="button"
+              className="step"
+              aria-label={labels.previousYear}
+              onClick={() => setYear(year - 1)}
+            >
+              <span aria-hidden="true">‹</span>
+            </button>
+            <strong>{year}</strong>
+            <button
+              type="button"
+              className="step"
+              aria-label={labels.nextYear}
+              disabled={year >= Number(max.slice(0, 4))}
+              onClick={() => setYear(year + 1)}
+            >
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
+          <div className="month-grid">
+            {Array.from({ length: 12 }, (_, index) => {
+              const month = `${year}-${String(index + 1).padStart(2, "0")}`;
+              return (
+                <button
+                  key={month}
+                  type="button"
+                  aria-pressed={month === value}
+                  disabled={month > max}
+                  onClick={() => {
+                    setOpen(false);
+                    if (month !== value) onChange(month);
+                  }}
+                >
+                  {name(index, "short").replace(".", "")}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

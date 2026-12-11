@@ -4,6 +4,7 @@ import {
   categoryComparison,
   categoryMonths,
   cumulative,
+  throughDay,
   usualPace,
   monthlyInvestments,
   change,
@@ -140,6 +141,25 @@ test("the month's pace accumulates by day against the previous months' average",
   assert.equal(months, 2);
   // Day 1: (0 + 300) / 2; day 2: (100 + 300) / 2; day 30: (150 + 300) / 2.
   assert.deepEqual([average[0], average[1], average[29]], [150, 200, 225]);
+});
+
+test("a month under way compares with the same day of the previous month", () => {
+  const rows = [
+    { day: "2026-02-10", currency: "BRL", total: "40" },
+    { day: "2026-02-28", currency: "BRL", total: "60" },
+    { day: "2026-03-05", currency: "BRL", total: "30" },
+    { day: "2026-03-20", currency: "BRL", total: "70" },
+  ];
+  assert.deepEqual(throughDay(rows, "BRL", "2026-03", 10), {
+    current: 30,
+    previous: 40,
+  });
+  // February has no day 31: its whole month counts.
+  assert.deepEqual(throughDay(rows, "BRL", "2026-03", 31), {
+    current: 100,
+    previous: 100,
+  });
+  assert.equal(usualPace(rows, "BRL", "2026-04", 12).months, 2);
 });
 
 test("category months spread each category and subcategory over the window", () => {

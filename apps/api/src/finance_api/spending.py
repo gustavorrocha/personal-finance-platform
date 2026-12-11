@@ -273,7 +273,13 @@ async def spending(
         "ORDER BY month, currency, source, status, category, subcategory FORMAT JSONEachRow",
         **window,
     )
-    # Spending per day, for the pace of each month against the previous ones.
+    # Spending per day, for the pace of each month against the previous twelve.
+    daily_window = window | {
+        "since": max(
+            min(date.fromisoformat(window["since"]), month_start(months - 12)),
+            date(1970, 1, 1),
+        ).isoformat()
+    }
     queries["daily"] = dashboard_query(
         "SELECT toString(economic_date) AS day, currency, toString(sum(amount)) AS total "
         "FROM (SELECT item_key, economic_date, currency, toDecimal128(net_amount, 12) AS amount "
@@ -281,7 +287,7 @@ async def spending(
         "UNION ALL SELECT item_key, economic_date, currency, toDecimal128(amount, 12) "
         "FROM analytics.pending_card_spending) "
         f"{in_window}GROUP BY day, currency ORDER BY day, currency FORMAT JSONEachRow",
-        **window,
+        **daily_window,
     )
     queries["investments"] = dashboard_query(
         "SELECT formatDateTime(toStartOfMonth(economic_date), '%Y-%m') AS month, currency, "

@@ -1,12 +1,16 @@
+import { categorySwatch, type CategoryNode } from "./categories";
 import { useState, type ReactNode } from "react";
 import { formatDate, formatMoney, messages, type Locale } from "./locale";
-import { Help } from "./ui";
+
 import {
   categoryMonths,
   change,
   currencies,
   monthlyInvestments,
   monthlyTotals,
+  previousMonth,
+  throughDay,
+  type DailyRow,
   type HistoryRow,
   type InvestmentRow,
   type MonthTotal,
@@ -48,10 +52,12 @@ function ChangeText({
 
 export function MonthOverview({
   rows,
+  daily,
+  today,
   month,
   locale,
   children,
-}: Props & { children?: ReactNode }) {
+}: Props & { daily: DailyRow[]; today: string; children?: ReactNode }) {
   const copy = messages[locale];
   const number = new Intl.NumberFormat(locale);
   return (
@@ -60,6 +66,11 @@ export function MonthOverview({
         const [previous, current] = monthlyTotals(rows, currency, month, 2);
         const money = (value: number) =>
           formatMoney(String(value), currency, locale);
+        // A month under way compares with the previous one up to the same day.
+        const sameDay =
+          today.slice(0, 7) === month
+            ? throughDay(daily, currency, month, Number(today.slice(8)))
+            : undefined;
         return (
           <div key={currency}>
             <span>
@@ -68,11 +79,20 @@ export function MonthOverview({
             <strong>{money(current.total)}</strong>
             <small>
               <ChangeText
-                current={current.total}
-                previous={previous.total}
+                current={sameDay?.current ?? current.total}
+                previous={sameDay?.previous ?? previous.total}
                 locale={locale}
               />{" "}
-              {copy.vsPreviousMonth} ({money(previous.total)})
+              {sameDay
+                ? copy.vsSameDay.replace(
+                    "{month}",
+                    new Intl.DateTimeFormat(locale, {
+                      month: "long",
+                      timeZone: "UTC",
+                    }).format(new Date(`${previousMonth(month)}-01T00:00:00Z`)),
+                  )
+                : copy.vsPreviousMonth}{" "}
+              ({money(sameDay?.previous ?? previous.total)})
             </small>
             {/* The split at a glance; the list below carries the figures. */}
             <div className="spend-bar" aria-hidden="true">
@@ -286,7 +306,6 @@ export function MonthlyComparison({
           </div>
         );
       })}
-      <Help label={copy.howItWorks}>{copy.monthlyComparisonHelp}</Help>
     </>
   );
 }
@@ -312,7 +331,6 @@ export function InvestmentComparison({
   const copy = messages[locale];
   return (
     <>
-      <Help label={copy.howItWorks}>{copy.investmentComparisonHelp}</Help>
       {investmentCurrencies(rows).map((currency) => {
         const months = monthlyInvestments(rows, currency, end);
         const max = Math.max(1, ...months.map((entry) => Math.abs(entry.net)));
@@ -514,7 +532,6 @@ export function InvestedEvolution({
   });
   return (
     <>
-      <Help label={copy.howItWorks}>{copy.investedEvolutionHelp}</Help>
       <div className="returns-mode" role="group" aria-label={copy.chartMode}>
         <button
           type="button"
@@ -853,11 +870,13 @@ export function CategoryChart({
   rows,
   month,
   end,
+  categories: nodes,
   locale,
   disabled,
   onSelect,
 }: Props & {
   end: string;
+  categories: CategoryNode[];
   disabled: boolean;
   onSelect: (month: string) => void;
 }) {
@@ -884,7 +903,10 @@ export function CategoryChart({
         name:
           row.category || (focused ? copy.noSubcategory : copy.uncategorized),
         key: row.category,
-        swatch: `series-${index + 1}`,
+        // A category keeps its own colour; subcategories of one are told apart in order.
+        swatch: focused
+          ? `series-${index + 1}`
+          : categorySwatch(nodes, row.category),
         values: row.values,
       })),
       ...(rest.length
@@ -923,7 +945,7 @@ export function CategoryChart({
         )}
         <ul className="legend">
           {series.map((entry) => (
-            <li key={entry.swatch}>
+            <li key={`${entry.swatch}:${entry.key ?? ""}:${entry.name}`}>
               <i className={`swatch ${entry.swatch}`} aria-hidden="true" />
               {!focused && entry.key !== undefined ? (
                 <button
@@ -957,7 +979,10 @@ export function CategoryChart({
                   .filter((entry) => entry.values[index] > 0)
                   .sort((a, b) => b.values[index] - a.values[index])
                   .map((entry) => (
-                    <span key={entry.swatch} className="tooltip-row">
+                    <span
+                      key={`${entry.swatch}:${entry.key ?? ""}:${entry.name}`}
+                      className="tooltip-row"
+                    >
                       <i
                         className={`swatch ${entry.swatch}`}
                         aria-hidden="true"
@@ -977,7 +1002,7 @@ export function CategoryChart({
                 >
                   {[...series].reverse().map((entry) => (
                     <span
-                      key={entry.swatch}
+                      key={`${entry.swatch}:${entry.key ?? ""}:${entry.name}`}
                       className={`swatch ${entry.swatch}`}
                       style={{ flexGrow: entry.values[index] }}
                     />

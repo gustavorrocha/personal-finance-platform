@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { InvestmentClasses } from "./investment-classes";
 import { formatMoney, messages, type Locale } from "./locale";
-import { Help, revealOnPhone } from "./ui";
+import { revealOnPhone } from "./ui";
 
 export type CategoryNode = {
   id: string;
@@ -17,6 +17,16 @@ export function categoryTree(nodes: CategoryNode[]) {
       ...top,
       children: nodes.filter((node) => node.parent_id === top.id),
     }));
+}
+
+/** A top-level category keeps one colour everywhere: its place in name order, so a
+ * month with a different ranking does not repaint it. Past the eighth, grey. */
+export function categorySwatch(nodes: CategoryNode[], name: string) {
+  const index = nodes
+    .filter((node) => !node.parent_id)
+    .map((node) => node.name)
+    .indexOf(name);
+  return index >= 0 && index < 8 ? `series-${index + 1}` : "other";
 }
 
 /** "Category / Subcategory", or the category name alone. */
@@ -178,6 +188,12 @@ export function CategoriesView({
               revealOnPhone("category-editor");
             }}
           >
+            {!isChild && (
+              <i
+                className={`swatch ${categorySwatch(nodes ?? [], node.name)}`}
+                aria-hidden="true"
+              />
+            )}
             {node.name}
           </button>
         </th>
@@ -360,7 +376,6 @@ export function CategoriesView({
               </>
             )
           )}
-          <Help label={copy.howItWorks}>{copy.categoriesHelp}</Help>
         </aside>
       </div>
       <InvestmentClasses locale={locale} />

@@ -8,7 +8,7 @@ import {
   type Locale,
 } from "./locale";
 import type { Snapshot } from "./snapshot";
-import { Help, revealOnPhone, useWidth } from "./ui";
+import { revealOnPhone, useWidth } from "./ui";
 
 type Account = {
   id: string;
@@ -29,7 +29,13 @@ type Account = {
 };
 type AccountSnapshot = Snapshot & { accounts: Account[] };
 /** An account with the connection it was reported through. */
-type Row = Account & { item: string; institution: string; label: string };
+type Row = Account & {
+  item: string;
+  institution: string;
+  /** Short name; the institution and the last digits go in `detail`. */
+  label: string;
+  detail: string;
+};
 
 async function setDisabled(item: string, account: string, disabled: boolean) {
   const response = await fetch(`/api/accounts/${account}/disabled`, {
@@ -93,14 +99,23 @@ export function AccountsView({ locale }: { locale: Locale }) {
               : account.type === "CREDIT"
                 ? copy.creditCard
                 : copy.account;
-          const name = account.name ?? `${kind} ${number.format(position + 1)}`;
+          // Banks often name the account after themselves: say what it is instead.
+          const own = (account.name ?? "").toLowerCase();
+          const bank = institution.toLowerCase();
+          const name =
+            account.name && !bank.includes(own) && !own.includes(bank)
+              ? account.name
+              : account.name
+                ? kind
+                : `${kind} ${number.format(position + 1)}`;
           return {
             ...account,
             item: connection.id,
             institution,
-            label: account.number_suffix
-              ? `${name} · ${copy.accountEnding.replace("{digits}", account.number_suffix)}`
-              : name,
+            label: name,
+            detail: account.number_suffix
+              ? `${institution} · ${copy.accountEnding.replace("{digits}", account.number_suffix)}`
+              : institution,
           };
         });
       });
@@ -193,7 +208,7 @@ export function AccountsView({ locale }: { locale: Locale }) {
                       >
                         <span className="account-name">
                           <strong>{row.label}</strong>
-                          <small>{row.institution}</small>
+                          <small>{row.detail}</small>
                         </span>
                         <Sparkline
                           history={histories.get(row.id)}
@@ -302,6 +317,7 @@ function AccountDetail({
   const copy = messages[locale];
   const [expanded, setExpanded] = useState<AccountHistory | null>();
   const [plot, width] = useWidth(560);
+  const [hover, setHover] = useState<number>();
   const observed = new Intl.DateTimeFormat(locale, {
     dateStyle: "short",
     timeStyle: "short",
@@ -343,7 +359,7 @@ function AccountDetail({
 
   return (
     <section className="account-detail" aria-labelledby="account-detail">
-      <span className="eyebrow">{row.institution}</span>
+      <span className="eyebrow">{row.detail}</span>
       <h2 id="account-detail">{row.label}</h2>
       <strong className="account-balance">
         {formatReportedValue(row.balance, locale, row.currency)}
@@ -366,9 +382,6 @@ function AccountDetail({
         {copy.accountUse}
       </label>
       {failed && <p role="alert">{copy.accountToggleError}</p>}
-      <Help label={copy.howItWorks}>
-        {copy.balanceHelp} {copy.disabledAccountsHelp}
-      </Help>
 
       <h3>{copy.accountHistory}</h3>
       {history === undefined && <p role="status">{copy.loadingHistory}</p>}
@@ -379,6 +392,20 @@ function AccountDetail({
             viewBox={`0 0 ${width} ${HEIGHT}`}
             role="img"
             aria-label={`${copy.accountHistory}: ${observed.format(new Date(series[0].at))} ${money(String(series[0].value))}, ${observed.format(new Date(series.at(-1)!.at))} ${money(String(series.at(-1)!.value))}`}
+            onMouseLeave={() => setHover(undefined)}
+            onMouseMove={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              const at = ((event.clientX - box.left) / box.width) * width;
+              // The observation nearest to the pointer.
+              let best = 0;
+              series.forEach((point, index) => {
+                if (
+                  Math.abs(x(point.at) - at) < Math.abs(x(series[best].at) - at)
+                )
+                  best = index;
+              });
+              setHover(best);
+            }}
           >
             {[low, (low + high) / 2, high].map((tick) => (
               <g key={tick} className="grid">
@@ -402,6 +429,23 @@ function AccountDetail({
                 )
                 .join("")}
             />
+            {hover !== undefined && series[hover] && (
+              <>
+                <line
+                  className="crosshair"
+                  x1={x(series[hover].at)}
+                  x2={x(series[hover].at)}
+                  y1={PAD.top}
+                  y2={HEIGHT - PAD.bottom}
+                />
+                <circle
+                  className="dot total"
+                  cx={x(series[hover].at)}
+                  cy={y(series[hover].value)}
+                  r={4}
+                />
+              </>
+            )}
             {[series[0], series.at(-1)!].map((point, index) => (
               <text
                 key={point.at}
@@ -414,6 +458,19 @@ function AccountDetail({
               </text>
             ))}
           </svg>
+          {hover !== undefined && series[hover] && (
+            <div
+              className="plot-tooltip"
+              style={{
+                left: `${(x(series[hover].at) / width) * 100}%`,
+                transform:
+                  hover > series.length / 2 ? "translateX(-100%)" : undefined,
+              }}
+            >
+              <b>{observed.format(new Date(series[hover].at))}</b>
+              <span>{money(String(series[hover].value))}</span>
+            </div>
+          )}
         </div>
       )}
       {shown && shown.observations.length > 0 && (

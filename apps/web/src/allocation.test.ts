@@ -14,7 +14,7 @@ test("enough cash reaches the targets exactly", () => {
   );
 });
 
-test("gaps are levelled when cash cannot close them", () => {
+test("cash short of the gaps is split by what each class lacks", () => {
   // Targets 1/3 each of 400: B and C are 133.33 short; 30 is split evenly between them.
   assert.deepEqual(
     splitContribution([370, 0, 0], [100 / 3, 100 / 3, 100 / 3], 30),
@@ -31,4 +31,21 @@ test("classes over target or without one never receive money", () => {
 
 test("no cash, no contribution", () => {
   assert.deepEqual(splitContribution([10, 20], [50, 50], 0), [0, 0]);
+});
+
+test("a small class below its target is not left out", () => {
+  // The smallest class is short of a 5% target: it gets its share too.
+  const split = splitContribution(
+    [953, 3173, 11042, 4308, 3923],
+    [5, 15, 40, 20, 20],
+    1000,
+  );
+  assert.ok(split[0] > 0);
+  assert.equal(split[2], 0);
+  assert.equal(Math.round(split.reduce((a, b) => a + b, 0) * 100), 100000);
+});
+
+test("cash beyond the gaps follows the targets", () => {
+  // Targets add up to 80%: after closing the gap, the rest goes 50:30.
+  assert.deepEqual(splitContribution([0, 0], [50, 30], 80), [50, 30]);
 });

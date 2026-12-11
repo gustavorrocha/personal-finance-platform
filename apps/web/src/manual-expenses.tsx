@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { categoryPath, categoryTree, type CategoryNode } from "./categories";
 import { formatDate, formatMoney, messages, type Locale } from "./locale";
-import { Dialog, Menu, Help } from "./ui";
+import { Dialog, Menu } from "./ui";
 
 type Entry = {
   id: string;
@@ -55,6 +55,7 @@ export function ManualExpenses({
   const [recurring, setRecurring] = useState(true);
   // "item|name" of the box that paid the entry, or "".
   const [box, setBox] = useState("");
+  const [fromBox, setFromBox] = useState(false);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<"manualSaved" | "manualError">();
@@ -103,15 +104,16 @@ export function ManualExpenses({
     // A one-off entry is a single date: its month and day.
     const date = value("date");
     const body = {
-      item: box ? box.split("|")[0] : value("item"),
+      item: fromBox && box ? box.split("|")[0] : value("item"),
       description: value("description"),
       amount: value("amount").replace(",", "."),
       category: value("category") || null,
       day: Number(recurring ? value("day") : date.slice(8)),
       start: recurring ? value("start") : date.slice(0, 7),
       end: recurring ? value("end") || null : date.slice(0, 7),
-      cnpj: value("cnpj").replace(/\D/g, ""),
-      savings_box: box ? box.slice(box.indexOf("|") + 1) : "",
+      // Not asked in the form any more; an edit keeps the stored one.
+      cnpj: editing?.cnpj ?? "",
+      savings_box: fromBox && box ? box.slice(box.indexOf("|") + 1) : "",
     };
     const target = event.currentTarget;
     void change(async () => {
@@ -156,6 +158,7 @@ export function ManualExpenses({
         setFormItem("");
         setRecurring(false);
         setBox("");
+        setFromBox(false);
         setFormOpen(true);
       }}
     >
@@ -199,48 +202,66 @@ export function ManualExpenses({
             disabled={busy}
           />
         </label>
-        <label>
-          {copy.paidFromSavingsBox}
-          <select
-            value={box}
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={fromBox}
             onChange={(event) => {
-              setBox(event.target.value);
-              if (event.target.value)
-                setFormItem(event.target.value.split("|")[0]);
+              setFromBox(event.target.checked);
+              if (!event.target.checked) setBox("");
             }}
-            disabled={busy}
-          >
-            <option value="">{copy.notFromSavingsBox}</option>
-            {boxes.map((row) => (
-              <option
-                key={`${row.item}|${row.name}`}
-                value={`${row.item}|${row.name}`}
-              >
-                {row.name}
-                {new Set(boxes.map((other) => other.item)).size > 1 &&
-                  ` · ${labels.get(row.item) ?? copy.connection}`}
-              </option>
-            ))}
-          </select>
+            disabled={busy || !boxes.length}
+          />
+          {copy.paidFromSavingsBox}
         </label>
-        {!box && (
+        {fromBox && (
           <label>
-            {copy.connection}
+            {copy.manualBox}
             <select
-              name="item"
               required
-              value={formItem || editing?.item || connections[0]?.id || ""}
-              onChange={(event) => setFormItem(event.target.value)}
+              value={box}
+              onChange={(event) => setBox(event.target.value)}
               disabled={busy}
             >
-              {connections.map((connection) => (
-                <option key={connection.id} value={connection.id}>
-                  {connection.label}
+              <option value="" disabled>
+                {copy.chooseOption}
+              </option>
+              {boxes.map((row) => (
+                <option
+                  key={`${row.item}|${row.name}`}
+                  value={`${row.item}|${row.name}`}
+                >
+                  {row.name}
+                  {new Set(boxes.map((other) => other.item)).size > 1 &&
+                    ` · ${labels.get(row.item) ?? copy.connection}`}
                 </option>
               ))}
             </select>
           </label>
         )}
+        <label>
+          {copy.connection}
+          {/* A savings box belongs to one connection: it sets this one. */}
+          <select
+            name="item"
+            required
+            value={
+              (fromBox && box.split("|")[0]) ||
+              formItem ||
+              editing?.item ||
+              connections[0]?.id ||
+              ""
+            }
+            onChange={(event) => setFormItem(event.target.value)}
+            disabled={busy || (fromBox && Boolean(box))}
+          >
+            {connections.map((connection) => (
+              <option key={connection.id} value={connection.id}>
+                {connection.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           {copy.category}
           <select
@@ -320,17 +341,6 @@ export function ManualExpenses({
             />
           </label>
         )}
-        <label>
-          {copy.manualCnpj}
-          <input
-            name="cnpj"
-            inputMode="numeric"
-            maxLength={18}
-            pattern="[\d./-]*"
-            defaultValue={editing?.cnpj}
-            disabled={busy}
-          />
-        </label>
         <div className="review-actions">
           <button
             type="submit"
@@ -343,7 +353,10 @@ export function ManualExpenses({
             <button
               type="button"
               disabled={busy}
-              onClick={() => setEditing(undefined)}
+              onClick={() => {
+                setEditing(undefined);
+                setFormOpen(false);
+              }}
             >
               {copy.cancelEdit}
             </button>
@@ -372,7 +385,6 @@ export function ManualExpenses({
         <h2 id="manual-expenses">{copy.manualExpenses}</h2>
         {addButton}
       </div>
-      <Help label={copy.howItWorks}>{copy.manualExpensesHelp}</Help>
       {message}
       {entries.length === 0 && <p className="hint">{copy.manualEmpty}</p>}
       {entries.length > 0 && (
@@ -430,6 +442,7 @@ export function ManualExpenses({
                                 ? `${entry.item}|${entry.savings_box}`
                                 : "",
                             );
+                            setFromBox(Boolean(entry.savings_box));
                             setFormOpen(true);
                           },
                         },
@@ -447,6 +460,7 @@ export function ManualExpenses({
           </table>
         </div>
       )}
+      {form}
     </section>
   );
 }

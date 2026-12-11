@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { categoryTree, type CategoryNode } from "./categories";
 import { formatDate, formatMoney, messages, type Locale } from "./locale";
-import { Dialog, Help } from "./ui";
+import { Dialog } from "./ui";
 
 type Suggestion = {
   kind: "observed" | "estimated";
@@ -132,15 +132,6 @@ export function SavingsBoxSuggestions({
       <h2 id="box-suggestions">
         {copy.boxSuggestions} ({result.suggestions.length})
       </h2>
-      <Help label={copy.howItWorks}>
-        {copy.boxSuggestionsHelp}{" "}
-        {copy.boxYield.replace(
-          "{rate}",
-          new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(
-            result.daily_rate * 100,
-          ),
-        )}
-      </Help>
       <ul>
         {result.gaps.map((gap) => (
           <li key={`${gap.item}-${gap.box}`}>
