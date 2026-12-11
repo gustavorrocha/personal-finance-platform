@@ -397,5 +397,21 @@
   "noPreviousSpending": "No spending the month before",
   "categoryFilterHint": "Choose one to filter the expenses.",
   "sixMonthAverage": "6-month average",
-  "search": "Search"
+  "search": "Search",
+  "queueTitle": "Queue",
+  "queueItems": "{count} items",
+  "queueEmpty": "Nothing waiting for you.",
+  "queueDebit": "Debit",
+  "queueReceipt": "Receipt",
+  "debitQuestion": "What is this debit?",
+  "receiptQuestion": "What is this receipt?",
+  "excludeExpenseChoice": "Not an expense",
+  "excludeExpenseHint": "A card bill, a transfer or an investment.",
+  "includeExpenseChoice": "An expense",
+  "includeExpenseHint": "Counts in the month spending, in the category you choose.",
+  "notRefundHint": "Income or a transfer between your own accounts.",
+  "refundHint": "Reduces the subcategory you choose, like a friend share of a dinner.",
+  "confirmNext": "Confirm and go to the next",
+  "skip": "Skip",
+  "decidedItems": "Already reviewed"
 }

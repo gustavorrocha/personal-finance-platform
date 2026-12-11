@@ -76,9 +76,10 @@ test("translations keep their accents", async () => {
   const { messages } = (
     await import("./messages.pt-BR.json", { with: { type: "json" } })
   ).default;
-  // A letter next to "?" means accents were lost to a non-UTF-8 write.
+  // A "?" inside a word ("d?bito") means accents were lost to a non-UTF-8
+  // write; one ending a question is fine.
   const broken = Object.entries(messages as Record<string, string>).filter(
-    ([, text]) => /\p{L}\?|\?\p{L}/u.test(text),
+    ([, text]) => /\p{L}\?\p{L}|(^|\s)\?\p{L}/u.test(text),
   );
   assert.deepEqual(broken, []);
 });

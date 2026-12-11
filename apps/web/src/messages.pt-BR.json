@@ -398,7 +398,23 @@
     "noPreviousSpending": "20d00d7b56463183fc38430c15bfd1008af046c16a55b53493bdffc3c93dad3a",
     "categoryFilterHint": "5a1a54e521bda7f6f58abb0a236d8428427182c5e1eeee6c8c683e309ceb2543",
     "sixMonthAverage": "6b748bceef0ed3f0e61f2d1b001cb9f58cb5bcaf808704e046e579ed18fa9f0a",
-    "search": "49c266baaaa70981ea188fa714d5c40cf13830d786a861c9943ae0d26a7f3fe9"
+    "search": "49c266baaaa70981ea188fa714d5c40cf13830d786a861c9943ae0d26a7f3fe9",
+    "queueTitle": "3b2fe03e368939166bc6e318840b23fcade3ee55d6681b6ef16e7f08c00f23af",
+    "queueItems": "f65216b3ac8c5249886b85261ea5a5dc6818f3d3c0f33b7499d04724f5c12235",
+    "queueEmpty": "1732579fe5522557b8f4c19cbecf2d91637bd09ce45d5ac389aed458457c41c9",
+    "queueDebit": "ae224acb87e2e940b74478398ea002778f8d29538decc84156deb173a349f1e2",
+    "queueReceipt": "dad5a969231390f5dc1ddc79ae2582f4c305dc8c2971e6a9d16f501c710c33df",
+    "debitQuestion": "669b9b8d09af456e0bee6a2af79f452b689d2ecd4f6bffeb8a8ee148ef80f9c5",
+    "receiptQuestion": "6bf5cdeea7b0520c71c383de00e78ab6bcaa489a7f53d03cb1c76fdfcd6d0348",
+    "excludeExpenseChoice": "46364c69f77298f199c9548b6618e52d69bf1d912d9db5edec0fc915c16a2d79",
+    "excludeExpenseHint": "d786d3d936b091997eff08e1bd06c0160e3af5c11440eaf3a6bba04657843333",
+    "includeExpenseChoice": "6c6c1970980d639563575c3007d64b1e95f1c99186fe71cfd39daca1866c06b9",
+    "includeExpenseHint": "d52ac1bd2a5a13c192653ef0f902a72d752b1b2b44d8850c09f59bca31245ce7",
+    "notRefundHint": "762944dfae9b3b99b04a2ae9aec732a25b932597e12314d226c911423f5e94fe",
+    "refundHint": "b3fe56b79351454bff6efa636a2b69f07dbfcb5491f536ecc68ced8e0fb8b099",
+    "confirmNext": "b7255c5d411c2a281221330f5356e20d996f36238cd1088d5eb3f48d4e0a57a0",
+    "skip": "28d03596d24eeb4eab2d6fe21ca1cb95be7cb1fa6f92933db05e2cc4f4cdfa06",
+    "decidedItems": "01f782ac9a1d1bf2914c8505e4eac211d44e340f6014c3b47b1b5f302e84ee29"
   },
   "messages": {
     "brand": "Finanças Pessoais",
@@ -799,6 +815,22 @@
     "noPreviousSpending": "Sem gastos no mês anterior",
     "categoryFilterHint": "Escolha uma para filtrar as despesas.",
     "sixMonthAverage": "Média de 6 meses",
-    "search": "Buscar"
+    "search": "Buscar",
+    "queueTitle": "Fila",
+    "queueItems": "{count} itens",
+    "queueEmpty": "Nada aguardando você.",
+    "queueDebit": "Débito",
+    "queueReceipt": "Recebimento",
+    "debitQuestion": "O que é este débito?",
+    "receiptQuestion": "O que é este recebimento?",
+    "excludeExpenseChoice": "Não é despesa",
+    "excludeExpenseHint": "Pagamento de fatura, transferência ou investimento.",
+    "includeExpenseChoice": "É despesa",
+    "includeExpenseHint": "Entra no gasto do mês, na categoria escolhida.",
+    "notRefundHint": "Renda ou transferência entre suas contas.",
+    "refundHint": "Abate a subcategoria escolhida, como a parte de um amigo num jantar.",
+    "confirmNext": "Confirmar e ir para o próximo",
+    "skip": "Pular",
+    "decidedItems": "Já revisados"
   }
 }

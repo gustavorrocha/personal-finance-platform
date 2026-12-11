@@ -200,6 +200,12 @@ function App() {
     editable: boolean;
   }>();
   const [filter, setFilter] = useState<Filter>();
+  // Pending queue: the item in focus and the answer picked for it.
+  const [focus, setFocus] = useState<string>();
+  const [choice, setChoice] = useState<{
+    id: string;
+    value: "include" | "exclude";
+  }>();
   // A filter picked together with another month, applied once that month loads.
   const nextFilter = useRef<Filter>(undefined);
   const [expanded, setExpanded] = useState(false);
@@ -447,6 +453,29 @@ function App() {
   const pendingReviews = data?.reviews.filter((row) => !row.decision) ?? [];
   const decidedReviews = data?.reviews.filter((row) => row.decision) ?? [];
   const pendingCount = pendingReviews.length + pendingReceipts.length;
+  const queue = [
+    ...pendingReviews.map((entry) => ({ kind: "debit" as const, entry })),
+    ...pendingReceipts.map((entry) => ({ kind: "receipt" as const, entry })),
+  ].sort((a, b) => b.entry.date.localeCompare(a.entry.date));
+  const current = queue.find((row) => row.entry.id === focus) ?? queue[0];
+  const picked = choice?.id === current?.entry.id ? choice?.value : undefined;
+  const entryTitle = (entry: Review) =>
+    entry.description || entry.merchant || entry.operation || copy.unavailable;
+
+  async function confirmCurrent() {
+    if (!current || !picked) return;
+    const { kind, entry } = current;
+    if (!(await save("reviews", entry, { decision: picked }))) return;
+    // Counted debits and refunds need a category: ask for it right away.
+    if (picked === "include")
+      setSelected({
+        entry:
+          kind === "receipt" ? { ...entry, amount: `-${entry.amount}` } : entry,
+        editable: true,
+      });
+    const next = queue[queue.indexOf(current) + 1] ?? queue[0];
+    setFocus(next && next !== current ? next.entry.id : undefined);
+  }
   const today = new Date().toLocaleDateString("en-CA");
   const uncategorized =
     data?.totals
@@ -1362,51 +1391,189 @@ function App() {
           {view === "pending" && (
             <>
               {ready && data?.selected && (
-                <section className="panel" aria-labelledby="reviews">
-                  <h2 id="reviews">
-                    {copy.reviewTitle}
-                    {pendingReviews.length > 0 &&
-                      ` (${number.format(pendingReviews.length)})`}
-                  </h2>
-                  {pendingReviews.length === 0 ? (
-                    <p>{copy.noReviews}</p>
-                  ) : (
-                    <>
-                      <Help label={copy.howItWorks}>{copy.reviewHelp}</Help>
-                      {reviewTable(pendingReviews)}
-                    </>
+                <div className="split-layout pending-split">
+                  <section aria-labelledby="queue">
+                    <div className="panel-head">
+                      <h2 id="queue">{copy.queueTitle}</h2>
+                      <small>
+                        {copy.queueItems.replace(
+                          "{count}",
+                          number.format(queue.length),
+                        )}
+                      </small>
+                    </div>
+                    {queue.length === 0 ? (
+                      <p className="hint">{copy.queueEmpty}</p>
+                    ) : (
+                      <ul className="queue">
+                        {queue.map((row) => (
+                          <li key={row.entry.id}>
+                            <button
+                              type="button"
+                              aria-current={row === current || undefined}
+                              onClick={() => setFocus(row.entry.id)}
+                            >
+                              <span>
+                                <strong>{entryTitle(row.entry)}</strong>
+                                <small>
+                                  {row.kind === "debit"
+                                    ? copy.queueDebit
+                                    : copy.queueReceipt}
+                                  ,{" "}
+                                  {new Intl.DateTimeFormat(locale, {
+                                    day: "2-digit",
+                                    month: "2-digit",
+                                    timeZone: "UTC",
+                                  }).format(
+                                    new Date(`${row.entry.date}T00:00:00Z`),
+                                  )}
+                                </small>
+                              </span>
+                              <span className="numeric">
+                                {formatMoney(
+                                  row.entry.amount,
+                                  row.entry.currency,
+                                  locale,
+                                )}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {decidedReviews.length + decidedReceipts.length > 0 && (
+                      <details className="more">
+                        <summary>
+                          {copy.decidedItems} (
+                          {number.format(
+                            decidedReviews.length + decidedReceipts.length,
+                          )}
+                          )
+                        </summary>
+                        {decidedReviews.length > 0 &&
+                          reviewTable(decidedReviews)}
+                        {decidedReceipts.length > 0 &&
+                          receiptTable(decidedReceipts)}
+                      </details>
+                    )}
+                    {data.reviews.length === 100 && (
+                      <p className="hint">{copy.reviewLimit}</p>
+                    )}
+                  </section>
+                  {current && (
+                    <section
+                      className="queue-detail"
+                      aria-labelledby="queue-item"
+                    >
+                      <span className="eyebrow">
+                        {current.kind === "debit"
+                          ? copy.queueDebit
+                          : copy.queueReceipt}
+                        , {formatDate(current.entry.date, locale)}
+                        {connectionLabels.get(current.entry.item) &&
+                          ` · ${connectionLabels.get(current.entry.item)}`}
+                      </span>
+                      <h2 id="queue-item">{entryTitle(current.entry)}</h2>
+                      <strong className="account-balance">
+                        {formatMoney(
+                          current.entry.amount,
+                          current.entry.currency,
+                          locale,
+                        )}
+                      </strong>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() =>
+                          setSelected({
+                            entry:
+                              current.kind === "receipt"
+                                ? {
+                                    ...current.entry,
+                                    amount: `-${current.entry.amount}`,
+                                  }
+                                : current.entry,
+                            editable: false,
+                          })
+                        }
+                      >
+                        {copy.expenseDetails}
+                      </button>
+                      <fieldset className="decision">
+                        <legend>
+                          {current.kind === "debit"
+                            ? copy.debitQuestion
+                            : copy.receiptQuestion}
+                        </legend>
+                        {(
+                          [
+                            [
+                              "exclude",
+                              current.kind === "debit"
+                                ? copy.excludeExpenseChoice
+                                : copy.notRefund,
+                              current.kind === "debit"
+                                ? copy.excludeExpenseHint
+                                : copy.notRefundHint,
+                            ],
+                            [
+                              "include",
+                              current.kind === "debit"
+                                ? copy.includeExpenseChoice
+                                : copy.countAsRefund,
+                              current.kind === "debit"
+                                ? copy.includeExpenseHint
+                                : copy.refundHint,
+                            ],
+                          ] as const
+                        ).map(([value, label, hint]) => (
+                          <label key={value}>
+                            <input
+                              type="radio"
+                              name="decision"
+                              value={value}
+                              checked={picked === value}
+                              onChange={() =>
+                                setChoice({ id: current.entry.id, value })
+                              }
+                            />
+                            <span>
+                              <strong>{label}</strong>
+                              <small>{hint}</small>
+                            </span>
+                          </label>
+                        ))}
+                      </fieldset>
+                      <div className="actions">
+                        <button
+                          type="button"
+                          className="primary"
+                          disabled={!picked || saving}
+                          onClick={() => void confirmCurrent()}
+                        >
+                          {copy.confirmNext}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={queue.length < 2}
+                          onClick={() =>
+                            setFocus(
+                              (queue[queue.indexOf(current) + 1] ?? queue[0])
+                                .entry.id,
+                            )
+                          }
+                        >
+                          {copy.skip}
+                        </button>
+                      </div>
+                      <Help label={copy.howItWorks}>
+                        {current.kind === "debit"
+                          ? copy.reviewHelp
+                          : copy.receiptsHelp}
+                      </Help>
+                    </section>
                   )}
-                  {decidedReviews.length > 0 && (
-                    <details>
-                      <summary>
-                        {copy.decidedReviews} (
-                        {number.format(decidedReviews.length)})
-                      </summary>
-                      {reviewTable(decidedReviews)}
-                    </details>
-                  )}
-                  {data.reviews.length === 100 && <p>{copy.reviewLimit}</p>}
-                </section>
-              )}
-              {ready && data?.selected && receipts.length > 0 && (
-                <section className="panel" aria-labelledby="receipts">
-                  <h2 id="receipts">
-                    {copy.receiptsTitle}
-                    {pendingReceipts.length > 0 &&
-                      ` (${number.format(pendingReceipts.length)})`}
-                  </h2>
-                  <Help label={copy.howItWorks}>{copy.receiptsHelp}</Help>
-                  {pendingReceipts.length > 0 && receiptTable(pendingReceipts)}
-                  {decidedReceipts.length > 0 && (
-                    <details open={pendingReceipts.length === 0}>
-                      <summary>
-                        {copy.decidedReceipts} (
-                        {number.format(decidedReceipts.length)})
-                      </summary>
-                      {receiptTable(decidedReceipts)}
-                    </details>
-                  )}
-                </section>
+                </div>
               )}
               {ready && data?.selected && (
                 <SavingsBoxSuggestions
