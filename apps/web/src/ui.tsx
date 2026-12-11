@@ -20,6 +20,8 @@ const ICONS = {
   moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
   plug: <path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5" />,
   chevron: <path d="m9 6 6 6-6 6" />,
+  download: <path d="M12 4v12m-5-5 5 5 5-5M5 20h14" />,
+  upload: <path d="M12 20V8m-5 5 5-5 5 5M5 4h14" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16v4zm10-14 4 4" />,
 };
 
